@@ -1,0 +1,555 @@
+<section class="card">
+  <div class="head">
+    <div>
+      <h1>{{ i18n.t('new_title') }}</h1>
+      <p class="muted">{{ i18n.t('new_subtitle') }}</p>
+    </div>
+
+    <div class="head__right">
+      <span class="pill">{{ draftLabel() }}</span>
+      <button class="btn btn--ghost btn--sm" type="button" (click)="saveDraft()">
+        {{ i18n.t('save_draft') }}
+      </button>
+      <button class="btn btn--ghost btn--sm" type="button" (click)="clearDraft()">
+        {{ i18n.t('delete_draft') }}
+      </button>
+    </div>
+  </div>
+
+  <div class="progressRow">
+    <div
+      class="progressTrack"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="progressPct()"
+    >
+      <div class="progressFill" [style.width.%]="progressPct()"></div>
+    </div>
+
+    <div class="muted">
+      {{
+        (i18n.t('step_of') || '')
+          .replace('{cur}', '' + step())
+          .replace('{total}', '5')
+      }}
+    </div>
+  </div>
+
+  <div class="steps">
+    <button class="step" type="button" [class.active]="step()===1" (click)="goStep(1)">{{ i18n.t('step1_tab') }}</button>
+    <button class="step" type="button" [class.active]="step()===2" (click)="goStep(2)">{{ i18n.t('step2_tab') }}</button>
+    <button class="step" type="button" [class.active]="step()===3" (click)="goStep(3)">{{ i18n.t('step3_tab') }}</button>
+    <button class="step" type="button" [class.active]="step()===4" (click)="goStep(4)">{{ i18n.t('step4_tab') }}</button>
+    <button class="step" type="button" [class.active]="step()===5" (click)="goStep(5)">{{ i18n.t('step5_tab') }}</button>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <!-- ========================= STEP 1 — CONTEXTE ========================= -->
+    <section class="panel" *ngIf="step() === 1">
+      <h2>{{ i18n.t('step1_title') }}</h2>
+
+      <!-- ✅ IDENTITY: show inputs only when NOT logged in -->
+      <ng-container *ngIf="!isLoggedIn(); else loggedIdentity">
+        <div class="grid2">
+          <div class="field">
+            <label>{{ i18n.t('full_name') }} <span class="req">*</span></label>
+            <input
+              type="text"
+              [formControl]="form.controls.fullName"
+              [placeholder]="i18n.t('full_name_ph')"
+              autocomplete="name"
+            />
+            <div class="err" *ngIf="form.controls.fullName.touched && form.controls.fullName.invalid">
+              {{ i18n.t('full_name_err') }}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>{{ i18n.t('cin') }} <span class="req">*</span></label>
+            <input
+              type="text"
+              inputmode="numeric"
+              [formControl]="form.controls.cin"
+              [placeholder]="i18n.t('cin_ph')"
+              autocomplete="off"
+            />
+            <div class="err" *ngIf="form.controls.cin.touched && form.controls.cin.invalid">
+              {{ i18n.t('cin_err') }}
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- ✅ Logged-in identity block -->
+      <ng-template #loggedIdentity>
+        <div class="assistBox" role="note" style="margin-top:10px">
+          <strong>Identité :</strong>
+          <span>{{ me()?.fullName || '—' }}</span>
+          <span class="muted" style="margin-left:8px">CIN:</span>
+          <span>{{ me()?.cin || '—' }}</span>
+          <div class="muted" style="margin-top:6px">
+            (Les champs identité sont remplis automatiquement depuis votre compte.)
+          </div>
+        </div>
+      </ng-template>
+
+      <div class="assistBox" role="note" style="margin-top:10px">
+        <strong>{{ i18n.t('identity_note_title') }}</strong> {{ i18n.t('identity_note_text') }}
+      </div>
+
+      <!-- Role buttons -->
+      <div class="segmented roleRow" style="margin-top:10px">
+        <button type="button" class="segBtn" [class.active]="form.controls.role.value === 'victim'" (click)="setRole('victim')">
+          🙋‍♂️ {{ i18n.t('role_victim') }}
+        </button>
+        <button type="button" class="segBtn" [class.active]="form.controls.role.value === 'witness'" (click)="setRole('witness')">
+          👀 {{ i18n.t('role_witness') }}
+        </button>
+        <button type="button" class="segBtn" [class.active]="form.controls.role.value === 'relative'" (click)="setRole('relative')">
+          👪 {{ i18n.t('role_relative') }}
+        </button>
+        <button type="button" class="segBtn" [class.active]="form.controls.role.value === 'professional'" (click)="setRole('professional')">
+          🧑‍⚕️ {{ i18n.t('role_professional') }}
+        </button>
+        <button type="button" class="segBtn" [class.active]="form.controls.role.value === 'other'" (click)="setRole('other')">
+          ➕ {{ i18n.t('role_other') }}
+        </button>
+      </div>
+
+      <div class="muted" style="margin-top:6px">{{ i18n.t('role_help') }}</div>
+
+      <div class="field" style="margin-top:12px">
+        <label>{{ i18n.t('frequency') }}</label>
+        <select [formControl]="form.controls.scope">
+          <option value="once">{{ i18n.t('freq_once') }}</option>
+          <option value="repeated">{{ i18n.t('freq_repeated') }}</option>
+          <option value="ongoing">{{ i18n.t('freq_ongoing') }}</option>
+          <option value="unknown">{{ i18n.t('freq_unknown') }}</option>
+        </select>
+      </div>
+
+      <!-- Type -->
+      <div class="segmented" style="margin-top:12px">
+        <button type="button" class="segBtn" [class.active]="form.controls.type.value==='produit'" (click)="setType('produit')">
+          {{ i18n.t('type_products') }}
+        </button>
+        <button type="button" class="segBtn" [class.active]="form.controls.type.value==='service'" (click)="setType('service')">
+          {{ i18n.t('type_services') }}
+        </button>
+      </div>
+
+      <!-- Domaine / Sous-domaine -->
+      <div class="grid2" style="margin-top:12px">
+        <div class="field">
+          <label>{{ i18n.t('domain') }} <span class="req">*</span></label>
+          <select [formControl]="form.controls.domaine" (change)="applyDomaine(form.controls.domaine.value, true)">
+            <option value="">{{ i18n.t('choose') }}</option>
+            <option *ngFor="let s of secteurs()" [value]="s.secteur">{{ s.secteur }}</option>
+          </select>
+          <div class="err" *ngIf="form.controls.domaine.touched && form.controls.domaine.invalid">
+            {{ i18n.t('domain_err') }}
+          </div>
+        </div>
+
+        <div class="field">
+          <label>{{ i18n.t('sub_domain') }} <span class="req">*</span></label>
+          <select [formControl]="form.controls.sousDomaine">
+            <option value="">{{ i18n.t('choose') }}</option>
+            <option *ngFor="let sd of sousOptions()" [value]="sd">{{ sd }}</option>
+          </select>
+          <div class="err" *ngIf="form.controls.sousDomaine.touched && form.controls.sousDomaine.invalid">
+            {{ i18n.t('sub_domain_err') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Prestataire + date -->
+      <div class="grid2" style="margin-top:12px">
+        <div class="field">
+          <label>{{ i18n.t('provider_required') }} <span class="req">*</span></label>
+          <input type="text" [formControl]="form.controls.prestataire" list="operatorsListStep1" [placeholder]="i18n.t('provider_ph')" />
+          <datalist id="operatorsListStep1">
+            <option *ngFor="let o of operatorSuggestions()" [value]="o"></option>
+          </datalist>
+          <div class="err" *ngIf="form.controls.prestataire.touched && form.controls.prestataire.invalid">
+            {{ i18n.t('provider_err') }}
+          </div>
+        </div>
+
+        <div class="field">
+          <label>{{ i18n.t('date_required') }} <span class="req">*</span></label>
+          <input
+            type="text"
+            flatpickr="date"
+            [fpLang]="i18n.lang()"
+            [formControl]="form.controls.dateIncident"
+          />
+          <div class="err" *ngIf="form.controls.dateIncident.touched && form.controls.dateIncident.invalid">
+            {{ i18n.t('date_err') }}
+          </div>
+          <div class="muted">{{ i18n.t('date_hint') }}</div>
+        </div>
+      </div>
+
+      <!-- Time + Region (Region now required) -->
+      <div class="grid2" style="margin-top:12px">
+        <div class="field">
+          <label>{{ i18n.t('time_optional') }}</label>
+          <input
+            type="text"
+            flatpickr="time"
+            [fpLang]="i18n.lang()"
+            [formControl]="form.controls.timeIncident"
+          />
+          <div class="muted">{{ i18n.t('time_hint') }}</div>
+        </div>
+
+        <div class="field">
+          <label>{{ i18n.t('region_optional') }} <span class="req">*</span></label>
+          <input type="text" [formControl]="form.controls.region" list="regionsTN" [placeholder]="i18n.t('region_ph')" />
+          <datalist id="regionsTN">
+            <option *ngFor="let r of regionsTN" [value]="r"></option>
+          </datalist>
+          <div class="err" *ngIf="form.controls.region.touched && form.controls.region.invalid">
+            Ville / Région requise.
+          </div>
+        </div>
+      </div>
+
+      <!-- Objet + Adresse (Adresse now required) -->
+      <div class="grid2" style="margin-top:12px">
+        <div class="field">
+          <label>
+            {{ form.controls.type.value === 'produit' ? i18n.t('object_label_prod') : i18n.t('object_label_serv') }}
+          </label>
+          <input
+            type="text"
+            [formControl]="form.controls.designation"
+            [placeholder]="form.controls.type.value === 'produit' ? i18n.t('object_ph_prod') : i18n.t('object_ph_serv')"
+          />
+          <div class="muted" *ngIf="form.controls.type.value === 'produit'">{{ i18n.t('object_hint_prod') }}</div>
+          <div class="muted" *ngIf="form.controls.type.value === 'service'">{{ i18n.t('object_hint_serv') }}</div>
+        </div>
+
+        <div class="field">
+          <label>{{ i18n.t('address_optional') }} <span class="req">*</span></label>
+          <input type="text" [formControl]="form.controls.address" [placeholder]="i18n.t('address_ph')" />
+          <div class="err" *ngIf="form.controls.address.touched && form.controls.address.invalid">
+            {{ i18n.t('address_err') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Détails produit/service -->
+      <div class="grid2" style="margin-top:12px">
+        <div class="field" *ngIf="form.controls.type.value === 'produit'">
+          <label>{{ i18n.t('product_details_optional') }}</label>
+          <input type="text" [formControl]="form.controls.productDetails" [placeholder]="i18n.t('product_details_ph')" />
+          <div class="muted">{{ i18n.t('product_details_hint') }}</div>
+        </div>
+
+        <div class="field" *ngIf="form.controls.type.value === 'service'">
+          <label>{{ i18n.t('service_dept_optional') }}</label>
+          <input type="text" [formControl]="form.controls.serviceDept" [placeholder]="i18n.t('service_dept_ph')" />
+          <div class="muted">{{ i18n.t('service_dept_hint') }}</div>
+        </div>
+
+        <div class="field" *ngIf="form.controls.type.value === 'produit'"></div>
+        <div class="field" *ngIf="form.controls.type.value === 'service'"></div>
+      </div>
+
+      <!-- Description -->
+      <div class="field" style="margin-top:12px">
+        <label>{{ i18n.t('description') }} <span class="req">*</span></label>
+        <textarea [formControl]="form.controls.description" rows="7" [placeholder]="i18n.t('desc_ph')"></textarea>
+
+        <div class="meta">
+          <span class="muted">{{ descCount() }}</span>
+          <span class="muted">{{ i18n.t('desc_minmax') }}</span>
+        </div>
+
+        <div class="err" *ngIf="form.controls.description.touched && form.controls.description.invalid">
+          {{ i18n.t('desc_err') }}
+        </div>
+
+        <div class="assistBox" role="note" style="margin-top:10px">
+          <strong>{{ i18n.t('desc_tip') }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================= STEP 2 — PROBLÈME ========================= -->
+    <section class="panel" *ngIf="step() === 2">
+      <h2>{{ i18n.t('step2_title') }}</h2>
+
+      <div class="grid2" style="margin-bottom:12px">
+        <div class="field">
+          <label>{{ i18n.t('issue_category') }}</label>
+          <select [formControl]="form.controls.issueCategory">
+            <option value="">{{ i18n.t('choose') }}</option>
+            <option *ngFor="let c of issueCategories()" [value]="c">{{ c }}</option>
+          </select>
+          <div class="muted">{{ i18n.t('issue_hint') }}</div>
+        </div>
+
+        <div class="field">
+          <label>{{ i18n.t('severity') }}</label>
+          <select [formControl]="form.controls.severity">
+            <option value="low">{{ i18n.t('sev_low') }}</option>
+            <option value="normal">{{ i18n.t('sev_normal') }}</option>
+            <option value="high">{{ i18n.t('sev_high') }}</option>
+            <option value="critical">{{ i18n.t('sev_critical') }}</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ✅ Show "Other" only if category = Autre -->
+      <div class="field" style="margin-top:12px" *ngIf="form.controls.issueCategory.value === 'Autre'">
+        <label>{{ i18n.t('other_optional') }}</label>
+        <input type="text" [formControl]="form.controls.issueCategoryOther" [placeholder]="i18n.t('other_ph')" />
+      </div>
+
+      <div class="assistBox" role="note" style="margin-top:12px">
+        {{ i18n.t('unsure_note') }}
+      </div>
+    </section>
+
+    <!-- ========================= STEP 3 — PREUVES ========================= -->
+    <section class="panel" *ngIf="step() === 3">
+      <h2>{{ i18n.t('step3_title') }}</h2>
+
+      <div class="field">
+        <label>{{ i18n.t('evidence_type') }}</label>
+        <div class="checkGrid">
+          <label class="check" *ngFor="let e of evidenceOptions">
+            <input type="checkbox" [checked]="isEvidenceChecked(e)" (change)="toggleEvidence(e, $any($event.target).checked)" />
+            <span>{{ e }}</span>
+          </label>
+        </div>
+        <div class="muted">{{ i18n.t('evidence_hint') }}</div>
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <label>{{ i18n.t('files_meta_only') }}</label>
+        <input type="file" multiple (change)="onFilesSelected($event)" />
+        <div class="muted">{{ i18n.t('files_hint') }}</div>
+      </div>
+
+      <div class="files" *ngIf="preuveMetas().length > 0; else noFiles">
+        <div class="file" *ngFor="let f of preuveMetas(); let i = index">
+          <div class="file__left">
+            <div class="mono">{{ f.name }}</div>
+            <div class="muted">{{ f.type }} • {{ bytes(f.size) }}</div>
+          </div>
+          <button class="btn btn--ghost btn--sm" type="button" (click)="removeProof(i)">
+            {{ i18n.t('remove') }}
+          </button>
+        </div>
+      </div>
+
+      <ng-template #noFiles>
+        <div class="empty">{{ i18n.t('no_file') }}</div>
+      </ng-template>
+
+      <!-- ✅ Witness field appears only if "Témoin" checked -->
+      <div class="field" style="margin-top:12px" *ngIf="isEvidenceChecked('Témoin')">
+        <label>{{ i18n.t('witness_optional') }}</label>
+        <input type="text" [formControl]="form.controls.witnessInfo" [placeholder]="i18n.t('witness_ph')" />
+        <div class="muted">{{ i18n.t('witness_hint') }}</div>
+      </div>
+
+      <div class="assistBox" role="note" style="margin-top:12px">
+        {{ i18n.t('privacy_note') }}
+      </div>
+    </section>
+
+    <!-- ========================= STEP 4 — DÉTAILS ========================= -->
+    <section class="panel" *ngIf="step() === 4">
+      <h2>{{ i18n.t('step4_title') }}</h2>
+
+      <div class="grid2">
+        <div class="field">
+          <label>{{ i18n.t('where_happened') }}</label>
+          <select [formControl]="form.controls.canal">
+            <option value="">{{ i18n.t('choose') }}</option>
+            <option value="Sur place">{{ i18n.t('channel_on_site') }}</option>
+            <option value="En ligne (site / application)">{{ i18n.t('channel_online') }}</option>
+            <option value="Par téléphone">{{ i18n.t('channel_phone') }}</option>
+            <option value="Autre">{{ i18n.t('channel_other') }}</option>
+          </select>
+        </div>
+
+        <!-- ✅ Contact: readonly when logged in and account has phone/email -->
+        <div class="field">
+          <label>{{ i18n.t('contact_required') }} <span class="req">*</span></label>
+
+          <input
+            type="text"
+            [formControl]="form.controls.contact"
+            [placeholder]="i18n.t('contact_ph')"
+            [readonly]="contactReadonly()"
+          />
+
+          <div class="err" *ngIf="form.controls.contact.touched && form.controls.contact.invalid">
+            {{ i18n.t('contact_err') }}
+          </div>
+
+          <div class="muted" *ngIf="contactReadonly()">
+            Contact pré-rempli depuis votre compte (non modifiable).
+          </div>
+
+          <div class="muted" *ngIf="isLoggedIn() && !contactReadonly()">
+            Votre compte n’a pas de téléphone/email : saisissez un contact ici.
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:12px">
+        <div class="field">
+          <label>{{ i18n.t('steps_taken_optional') }}</label>
+          <textarea [formControl]="form.controls.stepsTaken" rows="3" [placeholder]="i18n.t('steps_taken_ph')"></textarea>
+        </div>
+
+        <div class="field">
+          <label>{{ i18n.t('impact_optional') }}</label>
+          <textarea [formControl]="form.controls.impactDetails" rows="3" [placeholder]="i18n.t('impact_ph')"></textarea>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <label>{{ i18n.t('wanted_optional') }}</label>
+        <textarea [formControl]="form.controls.wantedResolution" rows="3" [placeholder]="i18n.t('wanted_ph')"></textarea>
+      </div>
+
+      <div class="extra" *ngIf="extraGroups().length > 0" style="margin-top:14px">
+        <h3>{{ i18n.t('auto_details_title') }}</h3>
+
+        <div class="extraGroup" *ngFor="let g of extraGroups()">
+          <div class="extraGroup__title">{{ g.title }}</div>
+
+          <div class="grid2">
+            <div class="field" *ngFor="let f of g.fields">
+              <label>{{ f.label }}</label>
+
+              <ng-container [ngSwitch]="f.type">
+                <select *ngSwitchCase="'select'" [formControl]="extraDetailCtrl(f.id)">
+                  <option *ngFor="let opt of (f.options ?? [])" [value]="opt">{{ opt }}</option>
+                </select>
+
+                <textarea *ngSwitchCase="'textarea'" rows="3" [placeholder]="f.placeholder ?? ''" [formControl]="extraDetailCtrl(f.id)"></textarea>
+
+                <input *ngSwitchCase="'date'" type="text" flatpickr="date" [fpLang]="i18n.lang()" [formControl]="extraDetailCtrl(f.id)" />
+                <input *ngSwitchCase="'time'" type="text" flatpickr="time" [fpLang]="i18n.lang()" [formControl]="extraDetailCtrl(f.id)" />
+
+                <input *ngSwitchCase="'number'" type="number" [formControl]="extraDetailCtrl(f.id)" />
+                <input *ngSwitchCase="'tel'" type="tel" [placeholder]="f.placeholder ?? ''" [formControl]="extraDetailCtrl(f.id)" />
+                <input *ngSwitchCase="'email'" type="email" [placeholder]="f.placeholder ?? ''" [formControl]="extraDetailCtrl(f.id)" />
+
+                <label class="check" *ngSwitchCase="'checkbox'">
+                  <input
+                    type="checkbox"
+                    [checked]="extraDetailCtrl(f.id).value === 'true'"
+                    (change)="extraDetailCtrl(f.id).setValue($any($event.target).checked ? 'true' : 'false')"
+                  />
+                  <span>{{ f.hint ?? i18n.t('yes_no') }}</span>
+                </label>
+
+                <input *ngSwitchDefault type="text" [placeholder]="f.placeholder ?? ''" [formControl]="extraDetailCtrl(f.id)" />
+              </ng-container>
+
+              <div class="muted" *ngIf="f.hint">{{ f.hint }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="assistBox" role="note" style="margin-top:12px">
+        {{ i18n.t('precision_note') }}
+      </div>
+    </section>
+
+    <!-- ========================= STEP 5 — VÉRIFIER ========================= -->
+    <section class="panel" *ngIf="step() === 5">
+      <h2>{{ i18n.t('step5_title') }}</h2>
+
+      <div class="summary">
+        <div class="kv">
+          <div class="k">{{ i18n.t('summary_name') }}</div>
+          <div class="v">{{ isLoggedIn() ? (me()?.fullName || '—') : (form.controls.fullName.value || '—') }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('summary_cin') }}</div>
+          <div class="v">{{ isLoggedIn() ? (me()?.cin || '—') : (form.controls.cin.value || '—') }}</div>
+        </div>
+
+        <div class="kv"><div class="k">{{ i18n.t('summary_type') }}</div><div class="v">{{ form.controls.type.value }}</div></div>
+        <div class="kv"><div class="k">{{ i18n.t('summary_domain') }}</div><div class="v">{{ form.controls.domaine.value || '—' }}</div></div>
+        <div class="kv"><div class="k">{{ i18n.t('summary_subdomain') }}</div><div class="v">{{ form.controls.sousDomaine.value || '—' }}</div></div>
+
+        <div class="kv"><div class="k">{{ i18n.t('summary_provider') }}</div><div class="v">{{ form.controls.prestataire.value || '—' }}</div></div>
+        <div class="kv"><div class="k">{{ i18n.t('summary_date') }}</div><div class="v">{{ form.controls.dateIncident.value || '—' }}</div></div>
+        <div class="kv"><div class="k">Ville / Région</div><div class="v">{{ form.controls.region.value || '—' }}</div></div>
+        <div class="kv"><div class="k">Adresse</div><div class="v">{{ form.controls.address.value || '—' }}</div></div>
+
+        <div class="kv"><div class="k">{{ i18n.t('summary_contact') }}</div><div class="v">{{ form.controls.contact.value || '—' }}</div></div>
+
+        <div class="kv">
+          <div class="k">Catégorie</div>
+          <div class="v">
+            {{
+              form.controls.issueCategory.value === 'Autre'
+                ? (form.controls.issueCategoryOther.value || 'Autre')
+                : (form.controls.issueCategory.value || '—')
+            }}
+          </div>
+        </div>
+
+        <div class="kv"><div class="k">Gravité</div><div class="v">{{ form.controls.severity.value || '—' }}</div></div>
+
+        <div class="kv">
+          <div class="k">Preuves</div>
+          <div class="v">{{ (form.controls.evidenceTypes.value || []).join(', ') || '—' }}</div>
+        </div>
+
+        <div class="kv"><div class="k">{{ i18n.t('summary_description') }}</div><div class="v">{{ form.controls.description.value || '—' }}</div></div>
+      </div>
+
+      <label class="check" style="margin-top:12px">
+        <input
+          type="checkbox"
+          [checked]="form.controls.declarationAccepted.value"
+          (change)="form.controls.declarationAccepted.setValue($any($event.target).checked)"
+        />
+        <span>{{ i18n.t('declaration_text') }}</span>
+      </label>
+
+      <div class="err" *ngIf="form.controls.declarationAccepted.touched && form.controls.declarationAccepted.invalid">
+        {{ i18n.t('declaration_err') }}
+      </div>
+
+      <div class="actions" style="margin-top:12px">
+        <button class="btn btn--ghost" type="button" (click)="saveDraft()">
+          {{ i18n.t('save_draft') }}
+        </button>
+        <button class="btn btn--primary" type="submit">
+          {{ i18n.t('send') }}
+        </button>
+      </div>
+
+      <div class="assistBox" role="note" style="margin-top:12px">
+        {{ i18n.t('after_send_note') }}
+      </div>
+    </section>
+
+    <div class="navRow">
+      <button class="btn btn--ghost" type="button" (click)="prev()" [disabled]="step() === 1">
+        {{ i18n.t('prev') }}
+      </button>
+      <button class="btn btn--primary" type="button" (click)="next()" *ngIf="step() < 5">
+        {{ i18n.t('next') }}
+      </button>
+    </div>
+  </form>
+</section>

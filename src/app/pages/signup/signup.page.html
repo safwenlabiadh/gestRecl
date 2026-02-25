@@ -1,0 +1,148 @@
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <h1 class="auth-title">{{ i18n.t('signup_title') }}</h1>
+      <p class="muted">{{ i18n.t('signup_subtitle') }}</p>
+    </div>
+
+    <div class="err" *ngIf="error()">{{ error() }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      <!-- Full name -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('full_name') }}</span>
+        <input
+          class="input"
+          type="text"
+          formControlName="fullName"
+          [placeholder]="i18n.t('full_name_ph')"
+          autocomplete="name"
+        />
+        <div class="hint err" *ngIf="form.controls.fullName.touched && form.controls.fullName.invalid">
+          {{ i18n.t('full_name_err') }}
+        </div>
+      </label>
+
+      <!-- CIN -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('cin') }}</span>
+        <input
+          class="input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          formControlName="cin"
+          [placeholder]="i18n.t('cin_ph')"
+        />
+        <div class="hint err" *ngIf="form.controls.cin.touched && form.controls.cin.invalid">
+          {{ i18n.t('cin_err') }}
+        </div>
+      </label>
+
+      <!-- Email -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('email') }}</span>
+        <input
+          class="input"
+          type="email"
+          formControlName="email"
+          [placeholder]="i18n.t('email_ph')"
+          autocomplete="email"
+        />
+        <div class="hint err" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+          {{ i18n.t('email_err') }}
+        </div>
+      </label>
+
+      <!-- Phone -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('phone') }}</span>
+        <input
+          class="input"
+          type="tel"
+          formControlName="phone"
+          [placeholder]="i18n.t('phone_ph')"
+          autocomplete="tel"
+        />
+        <div class="hint err" *ngIf="form.controls.phone.touched && form.controls.phone.invalid">
+          {{ i18n.t('phone_err') }}
+        </div>
+      </label>
+
+      <!-- Birthday -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('birthday') }}</span>
+
+        <input
+          class="input"
+          type="text"
+          flatpickr="date"
+          [fpLang]="i18n.lang()"
+          formControlName="birthday"
+          [placeholder]="i18n.t('birthday_ph')"
+          autocomplete="bday"
+        />
+
+        <div class="hint err" *ngIf="form.controls.birthday.touched && form.controls.birthday.invalid">
+          {{ i18n.t('birthday_err') }}
+        </div>
+      </label>
+
+      <!-- Address -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('address') }}</span>
+        <input
+          class="input"
+          type="text"
+          formControlName="address"
+          [placeholder]="i18n.t('address_ph')"
+          autocomplete="street-address"
+        />
+        <div class="hint err" *ngIf="form.controls.address.touched && form.controls.address.invalid">
+          {{ i18n.t('address_err') }}
+        </div>
+      </label>
+
+      <!-- Password -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('password') }}</span>
+        <input
+          class="input"
+          type="password"
+          formControlName="password"
+          [placeholder]="i18n.t('password_ph')"
+          autocomplete="new-password"
+        />
+        <div class="hint err" *ngIf="form.controls.password.touched && form.controls.password.invalid">
+          {{ i18n.t('password_err') }}
+        </div>
+      </label>
+
+      <!-- Confirm password -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('confirm_password') }}</span>
+        <input
+          class="input"
+          type="password"
+          formControlName="confirmPassword"
+          [placeholder]="i18n.t('confirm_password_ph')"
+          autocomplete="new-password"
+        />
+      </label>
+
+      <div class="hint err" *ngIf="form.touched && form.errors?.['passwordMismatch']">
+        {{ i18n.t('password_mismatch') }}
+      </div>
+
+      <button class="btn btn--primary auth-btn" type="submit" [disabled]="loading()">
+        {{ loading() ? i18n.t('loading') : i18n.t('signup_btn') }}
+      </button>
+
+      <div class="auth-footer muted">
+        {{ i18n.t('have_account') }}
+        <a routerLink="/login">{{ i18n.t('login_btn') }}</a>
+      </div>
+    </form>
+  </div>
+</section>

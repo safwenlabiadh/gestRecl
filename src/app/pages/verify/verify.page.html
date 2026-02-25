@@ -1,0 +1,49 @@
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <h1 class="auth-title">{{ i18n.t('verify_title') }}</h1>
+      <p class="muted">{{ i18n.t('verify_subtitle') }}</p>
+    </div>
+
+    <div class="info" *ngIf="info()">{{ info() }}</div>
+    <div class="err" *ngIf="error()">{{ error() }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      <label class="field">
+        <span class="field__label">{{ i18n.t('email') }}</span>
+        <input class="input" type="email" formControlName="email" [placeholder]="i18n.t('email_ph')" />
+        <div class="hint err" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+          {{ i18n.t('email_err') }}
+        </div>
+      </label>
+
+      <label class="field">
+        <span class="field__label">{{ i18n.t('verification_code') }}</span>
+        <input
+          class="input"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          formControlName="code"
+          [placeholder]="i18n.t('verification_code_ph')"
+          autocomplete="one-time-code"
+        />
+        <div class="hint err" *ngIf="form.controls.code.touched && form.controls.code.invalid">
+          {{ i18n.t('verification_code_err') }}
+        </div>
+      </label>
+
+      <button class="btn btn--primary auth-btn" type="submit" [disabled]="loading()">
+        {{ loading() ? i18n.t('loading') : i18n.t('verify_btn') }}
+      </button>
+
+      <button class="btn btn--ghost auth-btn" type="button" (click)="resend()" [disabled]="loading()">
+        {{ i18n.t('resend_code') }}
+      </button>
+
+      <div class="auth-footer muted">
+        <a routerLink="/login">{{ i18n.t('back_to_login') }}</a>
+      </div>
+    </form>
+  </div>
+</section>

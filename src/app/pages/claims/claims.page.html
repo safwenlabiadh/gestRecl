@@ -1,0 +1,202 @@
+<section class="page-head card">
+  <div class="page-head__left">
+    <div class="h1">{{ i18n.t('claims_title') }}</div>
+    <div class="muted">{{ i18n.t('claims_subtitle') }}</div>
+  </div>
+
+  <div class="page-head__right">
+    <label class="field">
+      <span class="field__label">{{ i18n.t('search_label') }}</span>
+      <div class="field__control">
+        <input
+          class="input"
+          type="search"
+          [formControl]="searchCtrl"
+          [placeholder]="i18n.t('search_placeholder')"
+        />
+
+        <button
+          class="btn btn--ghost btn--sm"
+          type="button"
+          (click)="clearSearch()"
+          [disabled]="!searchCtrl.value"
+        >
+          {{ i18n.t('clear') }}
+        </button>
+        <button
+          class="btn btn--ghost btn--sm"
+          type="button"
+          (click)="clearSearch()"
+          
+        >
+          {{i18n.t('demande')}}
+        </button>
+        <button class="btn btn--ghost btn--sm" type="button" (click)="refresh()">
+          {{ i18n.t('refresh') }}
+        </button>
+      </div>
+    </label>
+  </div>
+</section>
+
+<section class="claims-layout">
+  <!-- LIST -->
+  <aside class="list card" aria-label="Ticket list">
+    <ng-container *ngIf="listVm$ | async as vm">
+      <div class="list__head">
+        <div class="list__title">
+          <span>{{ i18n.t('tickets') }}</span>
+          <span class="badge badge--neutral">{{ vm.items.length }}</span>
+        </div>
+
+        <div class="progress" *ngIf="vm.loading" aria-label="Loading">
+          <div class="progress__bar"></div>
+        </div>
+
+        <div class="muted" *ngIf="vm.error" style="margin-top:8px;">
+          {{ vm.error }}
+        </div>
+      </div>
+
+      <div class="empty" *ngIf="!vm.loading && vm.items.length === 0">
+        <div class="empty__icon">📭</div>
+        <div class="empty__title">{{ i18n.t('no_tickets') }}</div>
+        <div class="empty__text">{{ i18n.t('no_tickets_text') }}</div>
+      </div>
+
+      <div class="list__items" *ngIf="!vm.loading && vm.items.length > 0">
+        <button
+          type="button"
+          class="ticket"
+          *ngFor="let c of vm.items; trackBy: trackById"
+          (click)="open(c._id)"
+          [class.ticket--active]="c._id === selectedId"
+          [attr.aria-current]="c._id === selectedId ? 'true' : null"
+        >
+          <div class="ticket__top">
+            <div class="ticket__tracking">{{ c.trackingNumber }}</div>
+            <span class="badge" [ngClass]="statusClass(c.status)">{{ c.status }}</span>
+          </div>
+
+          <div class="ticket__mid">
+            <span class="pill" [ngClass]="typePillClass(c)">{{ typeLabel(c) }}</span>
+            <span class="ticket__dot">•</span>
+            <span class="ticket__sous">{{ c.data?.sousDomaine ?? '—' }}</span>
+          </div>
+
+          <div class="ticket__desc">{{ short(c.data?.description ?? '', 92) }}</div>
+
+          <div class="ticket__bottom">
+            <span class="muted">{{ c.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            <span class="muted" *ngIf="c.data?.region">• {{ c.data?.region }}</span>
+          </div>
+        </button>
+      </div>
+    </ng-container>
+  </aside>
+
+  <!-- DETAIL -->
+  <article class="detail card" aria-label="Ticket details">
+    <ng-container *ngIf="detailVm$ | async as dv">
+      <div class="detail__head" *ngIf="dv.claim as s; else noSelection">
+        <div class="detail__title">
+          <div class="h2">{{ i18n.t('details') }}</div>
+          <div class="detail__tracking">
+            <button class="btn btn--ghost btn--sm" type="button" (click)="copyTracking(s.trackingNumber)">
+              {{ i18n.t('copy') }}
+            </button>
+            <button class="btn btn--ghost btn--sm" type="button" (click)="clearSelection()">
+              {{ i18n.t('close') }}
+            </button>
+            <span class="mono">{{ s.trackingNumber }}</span>
+          </div>
+        </div>
+
+        <div class="detail__meta">
+          <span class="badge" [ngClass]="statusClass(s.status)">{{ s.status }}</span>
+          <span class="pill" [ngClass]="typePillClass(s)">{{ typeLabel(s) }}</span>
+          <span class="badge badge--neutral">{{ s.data?.domaine ?? '—' }}</span>
+        </div>
+
+        <div class="progress" *ngIf="dv.loading" aria-label="Loading details">
+          <div class="progress__bar"></div>
+        </div>
+
+        <div class="muted" *ngIf="dv.error" style="margin-top:8px;">
+          {{ dv.error }}
+        </div>
+      </div>
+
+      <ng-template #noSelection>
+        <div class="empty">
+          <div class="empty__icon">🧾</div>
+          <div class="empty__title">{{ i18n.t('select_ticket') }}</div>
+          <div class="empty__text">{{ i18n.t('select_ticket_text') }}</div>
+        </div>
+      </ng-template>
+
+      <div class="detail__body" *ngIf="dv.claim as s">
+        <div class="grid">
+          <div class="kv">
+            <div class="kv__k">{{ i18n.t('sub_category') }}</div>
+            <div class="kv__v">{{ s.data?.sousDomaine ?? '—' }}</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">{{ i18n.t('provider') }}</div>
+            <div class="kv__v">{{ s.data?.prestataire ?? '—' }}</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">{{ i18n.t('region') }}</div>
+            <div class="kv__v">{{ s.data?.region ?? '—' }}</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">{{ i18n.t('incident_date') }}</div>
+            <div class="kv__v">{{ s.data?.dateIncident ?? '—' }}</div>
+          </div>
+        </div>
+
+        <div class="card card--inner">
+          <div class="section-title">{{ i18n.t('description') }}</div>
+          <p class="p">{{ s.data?.description ?? '—' }}</p>
+        </div>
+
+        <div class="card card--inner" *ngIf="(s.data?.nature ?? []).length > 0">
+          <div class="section-title">{{ i18n.t('nature') }}</div>
+          <div class="chips">
+            <span class="chip" *ngFor="let n of (s.data?.nature ?? [])">{{ n }}</span>
+          </div>
+        </div>
+
+        <div class="card card--inner" *ngIf="(s.data?.preuves ?? []).length > 0">
+          <div class="section-title">{{ i18n.t('attachments_meta') }}</div>
+          <ul class="files">
+            <li class="file" *ngFor="let f of (s.data?.preuves ?? [])">
+              <div class="file__meta">
+                <span class="mono">{{ f.name }}</span>
+                <span class="muted">({{ f.type }}, {{ bytes(f.size) }})</span>
+              </div>
+              <button
+                class="btn btn--ghost btn--sm"
+                type="button"
+                (click)="openProof(s._id, f)"
+                *ngIf="f.id"
+              >
+                {{ i18n.t('show') }}
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card card--inner" *ngIf="extraEntries(s).length > 0">
+          <div class="section-title">{{ i18n.t('extra_details') }}</div>
+          <div class="extra-grid">
+            <div class="kv kv--row" *ngFor="let e of extraEntries(s)">
+              <div class="kv__k mono">{{ e.key }}</div>
+              <div class="kv__v">{{ e.value }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </article>
+</section>

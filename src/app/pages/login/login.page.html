@@ -1,0 +1,49 @@
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <h1 class="auth-title">{{ i18n.t('login_title') }}</h1>
+      <p class="muted">{{ i18n.t('login_subtitle') }}</p>
+    </div>
+
+    <div class="err" *ngIf="error()">{{ error() }}</div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      <label class="field">
+        <span class="field__label">{{ i18n.t('email') }}</span>
+        <input
+          class="input"
+          type="email"
+          formControlName="email"
+          [placeholder]="i18n.t('email_ph')"
+          autocomplete="email"
+        />
+        <div class="hint err" *ngIf="form.controls.email.touched && form.controls.email.invalid">
+          {{ i18n.t('email_err') }}
+        </div>
+      </label>
+
+      <label class="field">
+        <span class="field__label">{{ i18n.t('password') }}</span>
+        <input
+          class="input"
+          type="password"
+          formControlName="password"
+          [placeholder]="i18n.t('password_ph')"
+          autocomplete="current-password"
+        />
+        <div class="hint err" *ngIf="form.controls.password.touched && form.controls.password.invalid">
+          {{ i18n.t('password_err') }}
+        </div>
+      </label>
+
+      <button class="btn btn--primary auth-btn" type="submit" [disabled]="loading()">
+        {{ loading() ? i18n.t('loading') : i18n.t('login_btn') }}
+      </button>
+
+      <div class="auth-footer muted">
+        {{ i18n.t('no_account') }}
+        <a routerLink="/signup">{{ i18n.t('signup_btn') }}</a>
+      </div>
+    </form>
+  </div>
+</section>

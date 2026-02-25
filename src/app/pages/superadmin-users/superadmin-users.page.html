@@ -1,0 +1,81 @@
+<div class="page">
+  <div class="header">
+    <h2>Super Admin — Users</h2>
+
+    <form class="search" (submit)="onSearch($event)">
+      <input
+        [formControl]="q"
+        placeholder="Search by CIN or full name…"
+        class="input"
+      />
+      <button class="btn" type="submit" [disabled]="loading()">Search</button>
+      <button class="btn secondary" type="button" (click)="reset()" [disabled]="loading()">Reset</button>
+    </form>
+  </div>
+
+  <p class="error" *ngIf="error()">{{ error() }}</p>
+
+  <div class="card">
+    <div class="row muted" *ngIf="loading()">Loading…</div>
+
+    <table class="table" *ngIf="!loading()">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>CIN</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Verified</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let u of users()">
+          <td>{{ u.fullName }}</td>
+          <td>{{ u.cin }}</td>
+          <td>{{ u.email }}</td>
+          <td>
+            <span
+              class="pill"
+              [class.admin]="u.role === 'admin'"
+              [class.super]="u.role === 'superadmin'">
+              {{ u.role }}
+            </span>
+          </td>
+          <td>{{ u.isVerified ? 'Yes' : 'No' }}</td>
+
+          <td class="actions">
+            <!-- user -> admin -->
+            <button
+              class="btn"
+              type="button"
+              (click)="promote(u)"
+              [disabled]="loading() || u.role !== 'user'"
+              title="Promote normal user to admin">
+              Make admin
+            </button>
+
+            <!-- admin -> user -->
+            <button
+              class="btn danger"
+              type="button"
+              (click)="demote(u)"
+              [disabled]="loading() || u.role !== 'admin'"
+              title="Remove admin role (admin -> user)">
+              Remove admin
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="users().length === 0 && !loading()">
+          <td colspan="6" class="muted">No users found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note muted">
+    Note: Users should log out and log in again to refresh their role in the UI/token.
+  </p>
+</div>

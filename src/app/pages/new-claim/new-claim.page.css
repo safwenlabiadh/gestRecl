@@ -1,0 +1,178 @@
+/* ---------- Base layout ---------- */
+.card { padding: 14px; }
+.head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+.head__right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+.progressRow { display:flex; gap:12px; align-items:center; margin:12px 0; }
+.progressTrack { flex:1; height:10px; border-radius:999px; border:1px solid var(--border); overflow:hidden; background: color-mix(in srgb, var(--card) 55%, transparent); }
+.progressFill { height:100%; border-radius:999px; background: linear-gradient(90deg, rgba(99,102,241,.9), rgba(20,184,166,.85)); }
+
+.steps { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.step {
+  border:1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 65%, transparent);
+  color: var(--text);
+  padding:8px 10px;
+  border-radius:999px;
+  cursor:pointer;
+  font-weight: 800;
+}
+.step:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.step.active {
+  border-color: color-mix(in srgb, rgba(20,184,166,1) 55%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, rgba(20,184,166,1) 18%, transparent);
+}
+
+.panel {
+  border:1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  border-radius:16px;
+  padding:12px;
+  margin-bottom:12px;
+}
+
+h1 { margin:0; font-size:18px; font-weight:900; color: var(--text); }
+h2 { margin:0 0 10px; font-size:15px; font-weight:900; color: var(--text); }
+h3 { margin:10px 0; font-size:14px; font-weight:900; color: var(--text); }
+
+.field { display:grid; gap:6px; margin-bottom:10px; }
+label { font-weight:800; color: var(--text); }
+.req { color: #fb7185; }
+
+/* ---------- Inputs / Selects / Textareas (THE FIX) ---------- */
+input, select, textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);        /* ✅ light=white, dark=dark card */
+  color: var(--text);             /* ✅ readable both themes */
+  outline: none;
+}
+
+textarea { resize: vertical; }
+
+/* Placeholder */
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
+}
+
+/* Focus ring */
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* ✅ Fix dropdown menu colors (Windows/Chrome) */
+select { color-scheme: light; } /* default for light */
+:root[data-theme="dark"] select { color-scheme: dark; } /* force dark native controls */
+
+select option,
+select optgroup {
+  background-color: var(--card); /* ✅ dropdown list matches theme */
+  color: var(--text);
+}
+
+/* "choose" option looks like placeholder */
+select option[value=""] {
+  color: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+
+/* ---------- Layout helpers ---------- */
+.grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+@media (max-width: 860px){ .grid2 { grid-template-columns: 1fr; } }
+
+.meta { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; }
+
+/* Errors */
+.err {
+  color:#fb7185;
+  font-size:12px;
+  padding:8px 10px;
+  border:1px solid color-mix(in srgb, #fb7185 35%, var(--border));
+  background: color-mix(in srgb, #fb7185 10%, transparent);
+  border-radius:12px;
+}
+
+/* Segmented buttons */
+.segmented { display:flex; gap:10px; margin:8px 0 12px; flex-wrap:wrap; }
+.segBtn {
+  flex:1;
+  min-width: 140px;
+  border:1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 65%, transparent);
+  color: var(--text);
+  padding:10px 12px;
+  border-radius:14px;
+  cursor:pointer;
+  font-weight:900;
+}
+.segBtn:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.segBtn.active {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Checks */
+.checkGrid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:10px 0; }
+@media (max-width: 860px){ .checkGrid { grid-template-columns: 1fr; } }
+.check {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:10px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+  color: var(--text);
+}
+.check input { width:18px; height:18px; }
+
+/* Files */
+.files { display:grid; gap:10px; }
+.file {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  align-items:center;
+  border:1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+  border-radius:14px;
+  padding:10px;
+}
+.file__left { min-width:0; }
+.empty {
+  padding:12px;
+  border:1px dashed color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius:14px;
+  color: var(--muted);
+  text-align:center;
+}
+
+/* Summary */
+.summary { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+@media (max-width: 860px){ .summary { grid-template-columns: 1fr; } }
+.kv {
+  border:1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 60%, transparent);
+  border-radius:14px;
+  padding:10px;
+}
+.k { color: var(--muted); font-size:12px; margin-bottom:4px; }
+.v { font-weight:900; color: var(--text); word-break: break-word; }
+
+.actions { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+.navRow { display:flex; justify-content:space-between; gap:10px; margin-top:12px; }
+
+/* Assist box */
+.assistBox {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: var(--text);
+}

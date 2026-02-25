@@ -1,0 +1,38 @@
+/* same layout as login */
+.auth-wrap {
+  min-height: calc(100dvh - 180px);
+  display: grid;
+  place-items: center;
+  padding: 24px 0;
+}
+
+.auth-card {
+  width: min(520px, 100%);
+  padding: 18px;
+}
+
+.auth-head { margin-bottom: 12px; }
+.auth-title { margin: 0; font-size: 20px; font-weight: 950; }
+
+.auth-form { display: grid; gap: 12px; }
+
+.auth-btn {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-weight: 900;
+}
+
+.auth-footer { margin-top: 6px; font-weight: 700; }
+.auth-footer a { color: var(--accent); text-decoration: none; font-weight: 900; }
+.auth-footer a:hover { text-decoration: underline; }
+
+.err {
+  color: #fb7185;
+  font-size: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(251,113,133,.35);
+  background: rgba(251,113,133,.08);
+  border-radius: 14px;
+}
+.hint.err { padding: 8px 10px; }

@@ -1,0 +1,224 @@
+/* Base tokens/components from your Claims page (buttons, inputs, badges, cards, etc.) */
+@import "../claims/claims.page.css";
+
+/* =========================================================
+   ADMIN — VERTICAL CONSOLE THEME
+   (List on top, details below)
+   ========================================================= */
+
+:host {
+  display: block;
+}
+
+/* ---------- Admin banner header ---------- */
+:host .page-head.card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(99, 102, 241, 0.26), transparent 55%),
+    radial-gradient(700px 450px at 92% 0%, rgba(16, 185, 129, 0.18), transparent 52%),
+    linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  box-shadow:
+    0 14px 45px rgba(0,0,0,0.22),
+    inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+:host .page-head.card::after {
+  content: "ADMIN · ALL TICKETS";
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.20);
+  opacity: 0.9;
+}
+
+/* ---------- FORCE VERTICAL LAYOUT ---------- */
+:host .claims-layout {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px;
+}
+
+/* Make both cards full width */
+:host .list.card,
+:host .detail.card {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  box-shadow:
+    0 12px 40px rgba(0,0,0,0.22),
+    inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+/* Accent rails to separate sections */
+:host .list.card {
+  position: relative;
+}
+:host .list.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.95), rgba(16, 185, 129, 0.85));
+  opacity: 0.85;
+}
+
+:host .detail.card {
+  position: relative;
+}
+:host .detail.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.85), rgba(99, 102, 241, 0.95));
+  opacity: 0.85;
+}
+
+/* ---------- LIST AREA: make it look like a grid “console” ---------- */
+
+/* Slightly stronger list header */
+:host .list__head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+/* Convert list items container into a responsive grid */
+:host .list__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+}
+
+/* Ticket card redesign */
+:host .ticket {
+  text-align: left;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.02);
+  padding: 14px 14px 12px 14px;
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.16);
+}
+
+:host .ticket:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255,255,255,0.18);
+  box-shadow: 0 16px 34px rgba(0,0,0,0.26);
+}
+
+:host .ticket.ticket--active {
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow:
+    0 18px 40px rgba(0,0,0,0.30),
+    0 0 0 2px rgba(99,102,241,0.12);
+  position: relative;
+}
+
+:host .ticket.ticket--active::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.95), rgba(16, 185, 129, 0.85));
+}
+
+/* Tracking looks more “system” */
+:host .ticket__tracking {
+  letter-spacing: 0.02em;
+  font-weight: 800;
+}
+
+/* Make the mid row tighter + nicer */
+:host .ticket__mid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* “Mine” badge stands out (you use badge--neutral) */
+:host .ticket__mid .badge.badge--neutral {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.28);
+  font-weight: 800;
+}
+
+/* Status badges: more readable */
+:host .badge,
+:host .pill {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+:host .badge--info {
+  border-color: rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.12);
+}
+:host .badge--warn {
+  border-color: rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.12);
+}
+:host .badge--danger {
+  border-color: rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.12);
+}
+:host .badge--success {
+  border-color: rgba(16, 185, 129, 0.30);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+/* Make descriptions easier to scan */
+:host .ticket__desc {
+  margin-top: 8px;
+  line-height: 1.35;
+  opacity: 0.92;
+}
+
+/* ---------- DETAIL AREA: more “panel” feel ---------- */
+:host .detail__head {
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+
+:host .detail__tracking .mono {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Inner cards: softer but defined */
+:host .card.card--inner {
+  border: 1px solid rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.015);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+}
+
+/* Extra grid readability */
+:host .extra-grid .kv__k {
+  opacity: 0.9;
+}
+
+/* ---------- Responsive polish ---------- */
+@media (max-width: 720px) {
+  :host .page-head.card::after {
+    display: none;
+  }
+
+  :host .list__items {
+    grid-template-columns: 1fr;
+  }
+}
