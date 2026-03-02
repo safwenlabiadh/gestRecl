@@ -1,3 +1,20 @@
+/* src/app/app.component.css */
+
+/* =========================================================
+   ✅ App layout (needed so footer "margin-top:auto" works)
+   ========================================================= */
+:host {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Main content takes remaining height */
+.app-main {
+  flex: 1;
+  padding: 18px 0 30px;
+}
+
 /* =========================================================
    HEADER (Topbar) — premium look (glass + pills + spacing)
    Uses your theme vars: --bg --card --text --muted --border --accent
@@ -8,7 +25,6 @@
   top: 0;
   z-index: 50;
 
-  /* glass look */
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -17,7 +33,6 @@
 }
 
 .topbar::after {
-  /* subtle highlight line */
   content: "";
   position: absolute;
   left: 0;
@@ -33,11 +48,21 @@
   pointer-events: none;
 }
 
+/* ✅ Keep header layout LTR so right side is ALWAYS right (even when app dir=rtl) */
 .topbar__inner {
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 12px 0;
+  justify-content: space-between;
+  direction: ltr;
+}
+
+/* Ensure Arabic text displays correctly inside header */
+.brand__title,
+.brand__subtitle,
+.nav__link {
+  unicode-bidi: plaintext;
 }
 
 /* Brand */
@@ -46,6 +71,20 @@
   align-items: center;
   gap: 10px;
   min-width: 230px;
+}
+
+.brand-link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.18s ease;
+}
+
+.brand-link:hover {
+  opacity: 0.92;
 }
 
 .brand__logo {
@@ -68,12 +107,27 @@
   box-shadow:
     0 10px 22px color-mix(in srgb, #000 18%, transparent),
     0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.brand__logo:hover {
+  transform: scale(1.05);
+}
+
+.brand__text {
+  display: grid;
+  gap: 2px;
 }
 
 .brand__title {
   font-weight: 950;
   letter-spacing: 0.3px;
   line-height: 1.05;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brand__subtitle {
@@ -82,13 +136,14 @@
   margin-top: 2px;
 }
 
-/* Nav */
+/* Nav centered */
 .nav {
   display: flex;
   gap: 8px;
   flex: 1;
   align-items: center;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
 .nav__link {
@@ -117,14 +172,28 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-/* Right controls */
+/* Controls pinned right */
 .controls {
+  margin-left: auto;
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
 }
 
-/* Make the two buttons look like icon chips */
+.controls__auth,
+.controls__tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.controls__tools {
+  margin-left: 10px;
+}
+
+/* Buttons */
 .controls .btn.btn--ghost {
   border-radius: 999px;
   padding: 8px 11px;
@@ -147,24 +216,116 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-/* Main spacing (leave room for footer and nice bottom rhythm) */
-.app-main {
-  padding: 18px 0 30px;
+/* Slightly nicer auth links */
+.controls__auth .btn.btn--ghost {
+  padding: 9px 14px;
+}
+
+/* =========================================================
+   Language button (🌐 FR) + dropdown
+   ========================================================= */
+.lang {
+  position: relative;
+  display: inline-flex;
+}
+
+.lang__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  border-radius: 999px;
+  padding: 8px 11px;
+
+  background: color-mix(in srgb, var(--card) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+
+  color: color-mix(in srgb, var(--accent) 85%, #1d4ed8);
+  font-weight: 950;
+  letter-spacing: 0.2px;
+
+  cursor: pointer;
+  transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.lang__btn:hover {
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  transform: translateY(-1px);
+}
+
+.lang__btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.lang__icon { display: inline-flex; }
+.lang__code { font-size: 0.92rem; font-weight: 950; }
+
+.lang__menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+
+  min-width: 90px;
+  padding: 6px;
+
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 16px;
+
+  box-shadow: 0 18px 60px color-mix(in srgb, #000 20%, transparent);
+  z-index: 999;
+}
+
+.lang__item {
+  width: 100%;
+  text-align: start;
+
+  padding: 10px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+
+  background: transparent;
+  color: var(--text);
+  font-weight: 950;
+  letter-spacing: 0.2px;
+
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.lang__item:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+  transform: translateY(-1px);
+}
+
+.lang__item.is-active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: color-mix(in srgb, var(--accent) 90%, #1d4ed8);
+}
+
+.lang__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  background: transparent;
 }
 
 /* Responsive tweaks */
 @media (max-width: 720px) {
   .brand { min-width: unset; }
-  .brand__text { display: none; } /* cleaner small header */
+  .brand__text { display: none; }
   .nav { justify-content: center; }
 }
-
 
 /* =========================
    ✅ Beautiful sticky footer
    ========================= */
 .site-footer {
-  margin-top: auto; /* ✅ sticks to bottom when content is short */
+  margin-top: auto;
   padding: 34px 0 28px;
   border-top: 1px solid var(--border);
 
@@ -190,6 +351,7 @@
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   background:
     radial-gradient(circle at 30% 30%, rgba(255,255,255,.20), color-mix(in srgb, var(--accent) 35%, transparent), rgba(0,0,0,.10));
+  
   box-shadow: 0 14px 44px color-mix(in srgb, #000 45%, transparent);
 }
 

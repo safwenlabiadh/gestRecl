@@ -1,6 +1,5 @@
-import { Injectable, signal, computed, inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { isPlatformBrowser } from '@angular/common';
 import { tap } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 
@@ -12,8 +11,17 @@ export type AuthUser = {
   email?: string;
   phone?: string;
   birthday?: string;
+
+  // ✅ NEW
+  region?: string;
+
   address?: string;
+
   role?: string;
+
+  // ✅ optional (useful for admin filtering)
+  adminRegions?: string[];
+
   isVerified?: boolean;
   verifiedAt?: string | null;
 };
@@ -25,6 +33,10 @@ export type SignupPayload = {
   phone: string;
   password: string;
   birthday: string; // YYYY-MM-DD
+
+  // ✅ NEW
+  region: string;
+
   address: string;
 };
 
@@ -50,7 +62,6 @@ const LS_USER = 'auth_user';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
-  private platformId = inject(PLATFORM_ID);
 
   private _token = signal<string | null>(null);
   private _user = signal<AuthUser | null>(null);
@@ -60,8 +71,6 @@ export class AuthService {
   isLoggedIn = computed(() => !!this._token());
 
   initFromStorage(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    
     const t = localStorage.getItem(LS_TOKEN);
     const u = localStorage.getItem(LS_USER);
 
@@ -84,7 +93,6 @@ export class AuthService {
   }
 
   signup(payload: SignupPayload): Observable<RegisterResponse> {
-    // ✅ register no longer returns token; it returns verificationRequired
     return this.http.post<RegisterResponse>('/api/auth/register', payload);
   }
 

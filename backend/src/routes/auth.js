@@ -12,6 +12,7 @@ router.post('/verify', ctrl.verifyEmail);
 router.post('/resend-code', ctrl.resendCode);
 
 // optional
-router.get('/me', requireAuth, ctrl.me);
-
+router.get('/me', requireAuth, ctrl.me);// ✅ get current user (for frontend)
+router.put('/me', requireAuth, ctrl.updateMe);
+router.put('/change-password', requireAuth, ctrl.changePassword);
 module.exports = router;

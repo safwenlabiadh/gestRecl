@@ -1,0 +1,184 @@
+<div class="page" [dir]="i18n.dir()">
+  <!-- Header (white like your screenshot) -->
+  
+  
+
+  <!-- Hero card -->
+  <section class="hero">
+    <div class="container">
+      <div class="heroCard">
+        <div class="heroCard__bg" aria-hidden="true"></div>
+
+        <div class="heroCard__grid">
+          <div class="heroCard__left">
+            <span class="pill">{{ i18n.t('home.about.tag') }}</span>
+
+            <h1 class="heroTitle">
+              <span *ngIf="i18n.lang() === 'ar'">
+                منصة <span class="grad">تضامن</span>
+                <br />{{ i18n.t('home.hero.title_ar') }}
+              </span>
+              <span *ngIf="i18n.lang() === 'fr'">
+                Plateforme <span class="grad">Tadamoun</span>
+                <br />{{ i18n.t('home.hero.title_fr') }}
+              </span>
+              <span *ngIf="i18n.lang() === 'en'">
+                <span class="grad">Tadamoun</span> Platform
+                <br />{{ i18n.t('home.hero.title_en') }}
+              </span>
+            </h1>
+
+            <p class="heroDesc">{{ i18n.t('home.hero.description') }}</p>
+
+            <div class="heroBtns">
+              <a class="btn btn--primary btn--lg" routerLink="/signup">
+                {{ i18n.t('home.hero.start_free') }}
+                <span class="btn__arrow" [class.rtl]="i18n.lang() === 'ar'">→</span>
+              </a>
+              <a class="btn btn--ghost btn--lg" routerLink="/login">
+                {{ i18n.t('home.hero.login') }}
+              </a>
+            </div>
+
+            <div class="statsRow">
+              <div class="statCard" *ngFor="let s of stats; trackBy: trackByIndex">
+                <div class="statVal">{{ s.value }}</div>
+                <div class="statKey">{{ i18n.t(s.key) }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="heroCard__right" aria-hidden="true">
+            <div class="miniCard">
+              <div class="miniCard__top">
+                <span class="miniPill">🏥 {{ i18n.t('home.hero.card_hospital') }}</span>
+                <span class="miniDot"></span>
+              </div>
+              <div class="miniTitle">{{ i18n.t('home.hero.card_status') }}</div>
+              <div class="miniBars">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="section" id="about">
+    <div class="container">
+      <div class="head">
+        <span class="tag">{{ i18n.t('home.about.tag') }}</span>
+        <h2 class="h2">{{ i18n.t('home.about.title') }}</h2>
+        <p class="sub">{{ i18n.t('home.about.subtitle') }}</p>
+      </div>
+
+      <div class="grid3">
+        <article class="card">
+          <div class="card__icon">🎯</div>
+          <h3>{{ i18n.t('home.about.mission.title') }}</h3>
+          <p>{{ i18n.t('home.about.mission.desc') }}</p>
+        </article>
+
+        <article class="card">
+          <div class="card__icon">👁️</div>
+          <h3>{{ i18n.t('home.about.vision.title') }}</h3>
+          <p>{{ i18n.t('home.about.vision.desc') }}</p>
+        </article>
+
+        <article class="card">
+          <div class="card__icon">💡</div>
+          <h3>{{ i18n.t('home.about.values.title') }}</h3>
+          <p>{{ i18n.t('home.about.values.desc') }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section section--alt" id="features">
+    <div class="container">
+      <div class="head">
+        <span class="tag">{{ i18n.t('home.features.tag') }}</span>
+        <h2 class="h2">{{ i18n.t('home.features.title') }}</h2>
+        <p class="sub">{{ i18n.t('home.features.subtitle') }}</p>
+      </div>
+
+      <div class="grid4">
+        <article class="card card--feature" *ngFor="let f of features; trackBy: trackByIndex">
+          <div class="featureIcon">{{ f.icon }}</div>
+          <h3>{{ i18n.t(f.titleKey) }}</h3>
+          <p>{{ i18n.t(f.descriptionKey) }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section section--grad" id="how">
+    <div class="container">
+      <div class="head head--light">
+        <span class="tag tag--light">{{ i18n.t('home.how_it_works.tag') }}</span>
+        <h2 class="h2 h2--light">{{ i18n.t('home.how_it_works.title') }}</h2>
+        <p class="sub sub--light">{{ i18n.t('home.how_it_works.subtitle') }}</p>
+      </div>
+
+      <div class="steps">
+        <div class="step" *ngFor="let s of steps; trackBy: trackByIndex">
+          <div class="step__left">
+            <div class="step__num">{{ s.number }}</div>
+            <div class="step__ic">{{ s.icon }}</div>
+          </div>
+          <div class="step__body">
+            <h3>{{ i18n.t(s.titleKey) }}</h3>
+            <p>{{ i18n.t(s.descriptionKey) }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section" id="testimonials">
+    <div class="container">
+      <div class="head">
+        <span class="tag">{{ i18n.t('home.testimonials.tag') }}</span>
+        <h2 class="h2">{{ i18n.t('home.testimonials.title') }}</h2>
+        <p class="sub">{{ i18n.t('home.testimonials.subtitle') }}</p>
+      </div>
+
+      <div class="grid3">
+        <article class="card quoteCard" *ngFor="let t of testimonials; trackBy: trackByIndex">
+          <div class="quoteMark">“</div>
+          <p class="quoteText">{{ i18n.t(t.contentKey) }}</p>
+
+          <div class="stars" aria-hidden="true">
+            <span *ngFor="let _ of stars(t.rating); trackBy: trackByIndex">★</span>
+          </div>
+
+          <div class="author">
+            <!-- ✅ الحرف مربوط بالترجمة -->
+            <div class="avatar">{{ avatarInitial(t.nameKey) }}</div>
+            <div>
+              <div class="authorName">{{ i18n.t(t.nameKey) }}</div>
+              <div class="authorRole">{{ i18n.t(t.roleKey) }}</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <div class="container cta__inner">
+      <h2 class="cta__h">{{ i18n.t('home.cta.title') }}</h2>
+      <p class="cta__p">{{ i18n.t('home.cta.subtitle') }}</p>
+      <a class="btn btn--primary btn--xl" routerLink="/signup">
+        {{ i18n.t('home.cta.button') }}
+        <span class="btn__arrow" [class.rtl]="i18n.lang() === 'ar'">→</span>
+      </a>
+    </div>
+  </section>
+</div>

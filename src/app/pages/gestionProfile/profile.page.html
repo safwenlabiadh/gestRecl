@@ -1,0 +1,162 @@
+<div class="page">
+  <div class="header">
+    <div>
+      <h2>{{ i18n.t('profile_title') }}</h2>
+      <p class="sub">{{ i18n.t('profile_subtitle') }}</p>
+    </div>
+
+    <button class="btn ghost" (click)="load()" [disabled]="loading || savingProfile || savingPwd">
+      {{ i18n.t('refresh') }}
+    </button>
+  </div>
+
+  <div class="alert success" *ngIf="okMsg">{{ okMsg }}</div>
+  <div class="alert error" *ngIf="errMsg">{{ errMsg }}</div>
+
+  <div class="grid" *ngIf="!loading; else loadingTpl">
+    <!-- READ ONLY -->
+    <section class="card">
+      <h3>{{ i18n.t('profile_readonly') }}</h3>
+
+      <div class="infoGrid" *ngIf="user as u; else noUserTpl">
+        <div class="kv">
+          <div class="k">{{ i18n.t('profile_full_name') }}</div>
+          <div class="v">{{ u.fullName }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('cin') }}</div>
+          <div class="v">{{ u.cin }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('email') }}</div>
+          <div class="v">{{ u.email }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('profile_birthdate') }}</div>
+          <div class="v">{{ u.birthday | date: 'yyyy-MM-dd' }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('profile_role') }}</div>
+          <div class="v pill">{{ u.role }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('profile_verification') }}</div>
+          <div class="v">
+            <span class="pill" [class.ok]="u.isVerified" [class.no]="!u.isVerified">
+              {{ u.isVerified ? i18n.t('profile_verified') : i18n.t('profile_not_verified') }}
+            </span>
+            <span class="muted" *ngIf="u.verifiedAt">
+              — {{ u.verifiedAt | date: 'yyyy-MM-dd HH:mm' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="kv span2">
+          <div class="k">{{ i18n.t('profile_admin_regions') }}</div>
+          <div class="v">{{ (u.adminRegions || []).length ? (u.adminRegions || []).join(', ') : '—' }}</div>
+        </div>
+
+        <div class="kv span2">
+          <div class="k">{{ i18n.t('profile_current_address') }}</div>
+          <div class="v">{{ u.address }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('profile_current_phone') }}</div>
+          <div class="v">{{ u.phone }}</div>
+        </div>
+
+        <div class="kv">
+          <div class="k">{{ i18n.t('profile_current_region') }}</div>
+          <div class="v">{{ u.region || '—' }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDIT -->
+    <section class="card">
+      <h3>{{ i18n.t('profile_edit') }}</h3>
+
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form">
+        <div class="row">
+          <label>{{ i18n.t('profile_phone_label') }}</label>
+          <input type="text" formControlName="phone" [placeholder]="i18n.t('profile_phone_ph')" />
+          <small class="err" *ngIf="c('phone')?.touched && c('phone')?.invalid">
+            {{ i18n.t('profile_phone_err') }}
+          </small>
+        </div>
+
+        <div class="row">
+          <label>{{ i18n.t('profile_region_label') }}</label>
+          <select formControlName="region">
+            <option value="" disabled>{{ i18n.t('choose') }}</option>
+            <option *ngFor="let g of governorates" [value]="g">{{ g }}</option>
+          </select>
+          <small class="err" *ngIf="c('region')?.touched && c('region')?.invalid">
+            {{ i18n.t('profile_region_err') }}
+          </small>
+        </div>
+
+        <div class="row">
+          <label>{{ i18n.t('profile_address_label') }}</label>
+          <textarea formControlName="address" rows="3" [placeholder]="i18n.t('profile_address_ph')"></textarea>
+          <small class="err" *ngIf="c('address')?.touched && c('address')?.invalid">
+            {{ i18n.t('profile_address_err') }}
+          </small>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="submit" [disabled]="savingProfile">
+            {{ savingProfile ? i18n.t('loading') : i18n.t('profile_save') }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PASSWORD -->
+    <section class="card full">
+      <h3>{{ i18n.t('profile_change_password') }}</h3>
+
+      <form [formGroup]="pwdForm" (ngSubmit)="changePassword()" class="form pwd">
+        <div class="row">
+          <label>{{ i18n.t('profile_current_password') }}</label>
+          <input type="password" formControlName="currentPassword" [placeholder]="i18n.t('password_ph')" />
+        </div>
+
+        <div class="row">
+          <label>{{ i18n.t('profile_new_password') }}</label>
+          <input type="password" formControlName="newPassword" [placeholder]="i18n.t('password_ph')" />
+        </div>
+
+        <div class="row">
+          <label>{{ i18n.t('profile_confirm_password') }}</label>
+          <input type="password" formControlName="confirmPassword" [placeholder]="i18n.t('confirm_password_ph')" />
+          <small class="err" *ngIf="pwdForm.touched && pwdForm.errors?.['passwordMismatch']">
+            {{ i18n.t('password_mismatch') }}
+          </small>
+        </div>
+
+        <div class="actions">
+          <button class="btn danger" type="submit" [disabled]="savingPwd">
+            {{ savingPwd ? i18n.t('loading') : i18n.t('profile_change_password_btn') }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <ng-template #loadingTpl>
+    <div class="card">
+      <div class="loading">{{ i18n.t('profile_loading') }}</div>
+    </div>
+  </ng-template>
+
+  <ng-template #noUserTpl>
+    <div class="muted">{{ i18n.t('profile_no_user') }}</div>
+  </ng-template>
+</div>

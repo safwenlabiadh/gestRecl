@@ -1,0 +1,13 @@
+@import "../claims/claims.page.css";
+
+/* extra controls under title */
+.filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.filters .field {
+  min-width: 220px;
+}

@@ -1,81 +1,337 @@
 <div class="page">
-  <div class="header">
-    <h2>Super Admin — Users</h2>
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="titleBlock">
+      <h2>Super Admin — Users</h2>
+      <p class="subtitle muted">
+        Global admin is unique. Regional admin can hold exactly one governorate.
+      </p>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k muted">Users</div>
+          <div class="v">{{ stats().total }}</div>
+        </div>
+        <div class="stat">
+          <div class="k muted">Admins</div>
+          <div class="v">{{ stats().admins }}</div>
+        </div>
+        <div class="stat">
+          <div class="k muted">Global</div>
+          <div class="v">{{ stats().global }}</div>
+        </div>
+        <div class="stat">
+          <div class="k muted">Regional</div>
+          <div class="v">{{ stats().regional }}</div>
+        </div>
+      </div>
+    </div>
 
     <form class="search" (submit)="onSearch($event)">
-      <input
-        [formControl]="q"
-        placeholder="Search by CIN or full name…"
-        class="input"
-      />
-      <button class="btn" type="submit" [disabled]="loading()">Search</button>
-      <button class="btn secondary" type="button" (click)="reset()" [disabled]="loading()">Reset</button>
+      <div class="searchBox">
+        <input [formControl]="q" placeholder="Search by CIN or full name…" class="input" />
+        <button class="btn primary" type="submit" [disabled]="loading()">Search</button>
+        <button class="btn" type="button" (click)="reset()" [disabled]="loading()">Reset</button>
+      </div>
+
+      <div class="hint muted">
+        Tip: unverified users are view-only (no promotion).
+      </div>
     </form>
   </div>
 
   <p class="error" *ngIf="error()">{{ error() }}</p>
 
-  <div class="card">
-    <div class="row muted" *ngIf="loading()">Loading…</div>
+  <!-- Superadmins (read-only) -->
+  <section class="section" *ngIf="superAdmins().length">
+    <div class="sectionHead">
+      <div class="sectionTitle">Superadmins</div>
+      <span class="count">{{ superAdmins().length }}</span>
+    </div>
 
-    <table class="table" *ngIf="!loading()">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>CIN</th>
-          <th>Email</th>
-          <th>Role</th>
-          <th>Verified</th>
-          <th class="col-actions"></th>
-        </tr>
-      </thead>
+    <div class="gridCards">
+      <div class="userCard" *ngFor="let u of superAdmins()">
+        <div class="userTop">
+          <div class="name">{{ u.fullName }}</div>
+          <span class="pill super">superadmin</span>
+        </div>
+        <div class="meta">
+          <div class="mono">{{ u.cin }}</div>
+          <div class="muted">{{ u.email }}</div>
+          <div class="muted">{{ u.phone }}</div>
+        </div>
+        <div class="actions muted">
+          Read-only
+        </div>
+      </div>
+    </div>
+  </section>
 
-      <tbody>
-        <tr *ngFor="let u of users()">
-          <td>{{ u.fullName }}</td>
-          <td>{{ u.cin }}</td>
-          <td>{{ u.email }}</td>
-          <td>
-            <span
-              class="pill"
-              [class.admin]="u.role === 'admin'"
-              [class.super]="u.role === 'superadmin'">
-              {{ u.role }}
-            </span>
-          </td>
-          <td>{{ u.isVerified ? 'Yes' : 'No' }}</td>
+  <!-- Global Admin -->
+  <section class="section">
+    <div class="sectionHead">
+      <div class="sectionTitle">Global Admin</div>
+      <span class="count">{{ globalAdmin() ? 1 : 0 }}</span>
+    </div>
 
-          <td class="actions">
-            <!-- user -> admin -->
-            <button
-              class="btn"
-              type="button"
-              (click)="promote(u)"
-              [disabled]="loading() || u.role !== 'user'"
-              title="Promote normal user to admin">
-              Make admin
-            </button>
+    <div class="gridCards">
+      <ng-container *ngIf="globalAdmin() as g; else noGlobal">
+        <div class="userCard userCard--global">
+          <div class="userTop">
+            <div class="name">{{ g.fullName }}</div>
+            <div class="pill admin">admin</div>
+          </div>
 
-            <!-- admin -> user -->
-            <button
-              class="btn danger"
-              type="button"
-              (click)="demote(u)"
-              [disabled]="loading() || u.role !== 'admin'"
-              title="Remove admin role (admin -> user)">
+          <div class="meta">
+            <div class="mono">{{ g.cin }}</div>
+            <div class="muted">{{ g.email }}</div>
+            <div class="muted" *ngIf="g.phone">{{ g.phone }}</div>
+            <div class="muted">Home: {{ displayHomeRegion(g) }}</div>
+          </div>
+
+          <div class="actions">
+            <button class="btn pillBtn danger" type="button" (click)="removeAdmin(g)" [disabled]="loading()">
               Remove admin
             </button>
-          </td>
-        </tr>
+          </div>
 
-        <tr *ngIf="users().length === 0 && !loading()">
-          <td colspan="6" class="muted">No users found.</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+          <div class="rowError" *ngIf="rowError()[g._id] as re">{{ re }}</div>
+        </div>
+      </ng-container>
 
-  <p class="note muted">
-    Note: Users should log out and log in again to refresh their role in the UI/token.
-  </p>
+      <ng-template #noGlobal>
+        <div class="emptyCard">
+          <div class="emptyTitle">No global admin assigned</div>
+          <div class="muted">Choose a verified user and click “Make global admin”.</div>
+        </div>
+      </ng-template>
+    </div>
+  </section>
+
+  <!-- Regional Admins -->
+  <section class="section">
+    <div class="sectionHead">
+      <div class="sectionTitle">Regional Admins</div>
+      <span class="count">{{ regionalAdmins().length }}</span>
+    </div>
+
+    <div class="regionGrid">
+      <div class="regionCard" *ngFor="let g of regionalGroups()">
+        <div class="regionHead">
+          <div class="regionName">{{ g.region }}</div>
+          <span class="pill admin">admin</span>
+        </div>
+
+        <div class="regionBody" *ngFor="let u of g.admins">
+          <div class="userTop">
+            <div class="name">{{ u.fullName }}</div>
+            <div class="badge ok">Verified</div>
+          </div>
+
+          <div class="meta">
+            <div class="mono">{{ u.cin }}</div>
+            <div class="muted">{{ u.email }}</div>
+            <div class="muted" *ngIf="u.phone">{{ u.phone }}</div>
+            <div class="muted">Home: {{ displayHomeRegion(u) }}</div>
+          </div>
+
+          <div class="actions">
+            <button class="btn pillBtn" type="button" (click)="togglePicker(u)" [disabled]="loading()">
+              Change region
+            </button>
+            <button class="btn pillBtn danger" type="button" (click)="removeAdmin(u)" [disabled]="loading()">
+              Remove admin
+            </button>
+          </div>
+
+          <div class="rowError" *ngIf="rowError()[u._id] as re">{{ re }}</div>
+
+          <!-- Picker -->
+          <div class="popover" *ngIf="hasPickerOpen(u._id)">
+            <div class="popoverHead">
+              <div>
+                <div class="popoverTitle">Assign a governorate</div>
+                <div class="popoverHint muted">Pick exactly 1 region (taken regions are blocked).</div>
+              </div>
+              <button class="btn icon" type="button" (click)="togglePicker(u)">✕</button>
+            </div>
+
+            <div class="list">
+              <label
+                class="opt"
+                *ngFor="let r of allRegions"
+                [class.disabled]="isRegionTakenByOther(u, r)"
+                [class.selected]="isRegionChecked(u, r)"
+              >
+                <input
+                  type="radio"
+                  [name]="'reg-' + u._id"
+                  [checked]="isRegionChecked(u, r)"
+                  [disabled]="isRegionTakenByOther(u, r)"
+                  (change)="setSingleRegion(u, r)"
+                />
+                <div class="optBody">
+                  <div class="optTitle">
+                    <span>{{ r }}</span>
+                    <span class="tag ok" *ngIf="isRegionAvailable(r)">Available</span>
+                    <span class="tag no" *ngIf="!isRegionAvailable(r)">Taken</span>
+                  </div>
+                  <div class="optSub muted" *ngIf="takenByLabel(r) as who">{{ who }}</div>
+                </div>
+              </label>
+            </div>
+
+            <div class="popActions">
+              <button class="btn small" type="button" (click)="clearRegions(u)">Clear</button>
+              <button
+                class="btn small primary"
+                type="button"
+                (click)="makeRegionalAdmin(u)"
+                [disabled]="!getDraftRegions(u).length || loading()"
+              >
+                Save as regional admin
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="emptyCard" *ngIf="regionalAdmins().length === 0">
+        <div class="emptyTitle">No regional admins</div>
+        <div class="muted">Promote a verified user by assigning a region.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Verified normal users -->
+  <section class="section">
+    <div class="sectionHead">
+      <div class="sectionTitle">Users</div>
+      <span class="count">{{ verifiedUsers().length }}</span>
+    </div>
+
+    <div class="gridCards">
+      <div class="userCard" *ngFor="let u of verifiedUsers()">
+        <div class="userTop">
+          <div class="name">{{ u.fullName }}</div>
+          <span class="pill">user</span>
+        </div>
+
+        <div class="meta">
+          <div class="mono">{{ u.cin }}</div>
+          <div class="muted">{{ u.email }}</div>
+          <div class="muted" *ngIf="u.phone">{{ u.phone }}</div>
+          <div class="muted">Home: {{ displayHomeRegion(u) }}</div>
+        </div>
+
+        <div class="actions">
+          <button class="btn pillBtn" type="button" (click)="togglePicker(u)" [disabled]="loading()">
+            Assign region
+          </button>
+
+          <button
+            class="btn pillBtn primary"
+            type="button"
+            (click)="makeGlobalAdmin(u)"
+            [disabled]="loading() || globalAdminExistsForOthers(u)"
+            [attr.title]="globalAdminExistsForOthers(u) ? ('Global admin already exists: ' + globalAdminLabel()) : null"
+          >
+            Make global admin
+          </button>
+        </div>
+
+        <div class="rowError" *ngIf="rowError()[u._id] as re">{{ re }}</div>
+
+        <!-- Picker -->
+        <div class="popover" *ngIf="hasPickerOpen(u._id)">
+          <div class="popoverHead">
+            <div>
+              <div class="popoverTitle">Assign a governorate</div>
+              <div class="popoverHint muted">Pick exactly 1 region (taken regions are blocked).</div>
+            </div>
+            <button class="btn icon" type="button" (click)="togglePicker(u)">✕</button>
+          </div>
+
+          <div class="list">
+            <label
+              class="opt"
+              *ngFor="let r of allRegions"
+              [class.disabled]="isRegionTakenByOther(u, r)"
+              [class.selected]="isRegionChecked(u, r)"
+            >
+              <input
+                type="radio"
+                [name]="'reg-' + u._id"
+                [checked]="isRegionChecked(u, r)"
+                [disabled]="isRegionTakenByOther(u, r)"
+                (change)="setSingleRegion(u, r)"
+              />
+
+              <div class="optBody">
+                <div class="optTitle">
+                  <span>{{ r }}</span>
+
+                  <span class="tag ok" *ngIf="isRegionAvailable(r)">Available</span>
+                  <span class="tag no" *ngIf="!isRegionAvailable(r)">Taken</span>
+                </div>
+
+                <div class="optSub muted" *ngIf="takenByLabel(r) as who">{{ who }}</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="popActions">
+            <button class="btn small" type="button" (click)="clearRegions(u)">Clear</button>
+
+            <button
+              class="btn small primary"
+              type="button"
+              (click)="makeRegionalAdmin(u)"
+              [disabled]="!getDraftRegions(u).length || loading()"
+            >
+              Save as regional admin
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="emptyCard" *ngIf="verifiedUsers().length === 0">
+        <div class="emptyTitle">No verified users</div>
+        <div class="muted">Once users verify email, they appear here.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Unverified users (read-only) -->
+  <section class="section">
+    <div class="sectionHead">
+      <div class="sectionTitle">Unverified Users</div>
+      <span class="count">{{ unverifiedUsers().length }}</span>
+    </div>
+
+    <div class="gridCards">
+      <div class="userCard userCard--unverified" *ngFor="let u of unverifiedUsers()">
+        <div class="userTop">
+          <div class="name">{{ u.fullName }}</div>
+          <span class="badge no">Not verified</span>
+        </div>
+
+        <div class="meta">
+          <div class="mono">{{ u.cin }}</div>
+          <div class="muted">{{ u.email }}</div>
+          <div class="muted" *ngIf="u.phone">{{ u.phone }}</div>
+          <div class="muted">Home: {{ displayHomeRegion(u) }}</div>
+        </div>
+
+        <div class="actions muted">
+          View-only (verify required for promotion)
+        </div>
+      </div>
+
+      <div class="emptyCard" *ngIf="unverifiedUsers().length === 0">
+        <div class="emptyTitle">No unverified users</div>
+        <div class="muted">Good — everyone is verified.</div>
+      </div>
+    </div>
+  </section>
 </div>

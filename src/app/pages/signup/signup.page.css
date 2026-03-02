@@ -36,3 +36,22 @@
   border-radius: 14px;
 }
 .hint.err { padding: 8px 10px; }
+
+.select-wrap {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  padding-right: 36px; /* space for caret */
+}
+
+.select-caret {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.7;
+  font-weight: 900;
+}

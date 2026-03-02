@@ -13,4 +13,7 @@ router.patch('/users/:id/promote', requireAuth, requireRole('superadmin'), ctrl.
 // admin -> user
 router.patch('/users/:id/demote', requireAuth, requireRole('superadmin'), ctrl.demoteToUser);
 
+// optional: region availability list (for UI)
+router.get('/regions/status', requireAuth, requireRole('superadmin'), ctrl.regionsStatus);
+
 module.exports = router;

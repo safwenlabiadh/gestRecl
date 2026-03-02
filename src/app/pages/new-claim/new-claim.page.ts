@@ -766,12 +766,6 @@ export class NewClaimPageComponent implements OnInit {
 
     this.api.createClaim(payload).subscribe({
       next: (created) => {
-        // ✅ Store guest CIN for future lookups
-        const cin = (v.cin || '').trim();
-        if (cin) {
-          this.api.setGuestCin(cin);
-        }
-
         const files = this.preuveFiles();
         if (!files.length) {
           this.ui.toast('Signalement envoyé ✅', 'success');

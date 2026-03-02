@@ -1,0 +1,155 @@
+<section class="page-head card">
+  <div class="page-head__left">
+    <div class="h1">All tickets</div>
+    <div class="muted">Public list (safe): contact, address, attachments and identity are hidden.</div>
+
+    <div class="filters">
+      <label class="field">
+        <span class="field__label">Region</span>
+        <select class="input" [formControl]="regionCtrl">
+          <option value="">All regions</option>
+          <option *ngFor="let r of regions" [value]="r">{{ r }}</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="field__label">Sort</span>
+        <select class="input" [formControl]="sortCtrl">
+          <option value="createdAt_desc">Date: newest</option>
+          <option value="createdAt_asc">Date: oldest</option>
+          <option value="region_asc">Region: A → Z</option>
+          <option value="region_desc">Region: Z → A</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="page-head__right">
+    <label class="field">
+      <span class="field__label">Search</span>
+      <div class="field__control">
+        <input class="input" type="search" [formControl]="searchCtrl" placeholder="Tracking, status, provider, region…" />
+        <button class="btn btn--ghost btn--sm" type="button" (click)="clearSearch()" [disabled]="!searchCtrl.value">
+          Clear
+        </button>
+        <button class="btn btn--ghost btn--sm" type="button" (click)="refresh()">
+          Refresh
+        </button>
+      </div>
+    </label>
+  </div>
+</section>
+
+<section class="claims-layout">
+  <!-- LIST -->
+  <aside class="list card" aria-label="Ticket list">
+    <ng-container *ngIf="listVm$ | async as vm">
+      <div class="list__head">
+        <div class="list__title">
+          <span>Tickets</span>
+          <span class="badge badge--neutral">{{ vm.items.length }}</span>
+        </div>
+
+        <div class="progress" *ngIf="vm.loading"><div class="progress__bar"></div></div>
+        <div class="muted" *ngIf="vm.error" style="margin-top:8px;">{{ vm.error }}</div>
+      </div>
+
+      <div class="empty" *ngIf="!vm.loading && vm.items.length === 0">
+        <div class="empty__icon">📭</div>
+        <div class="empty__title">No tickets</div>
+        <div class="empty__text">Try adjusting search or filters.</div>
+      </div>
+
+      <div class="list__items" *ngIf="!vm.loading && vm.items.length > 0">
+        <button
+          type="button"
+          class="ticket"
+          *ngFor="let c of vm.items; trackBy: trackById"
+          (click)="open(c._id)"
+          [class.ticket--active]="c._id === selectedId"
+        >
+          <div class="ticket__top">
+            <div class="ticket__tracking">{{ c.trackingNumber }}</div>
+            <span class="badge" [ngClass]="statusClass(c.status)">{{ c.status }}</span>
+          </div>
+
+          <div class="ticket__mid">
+            <span class="pill" [ngClass]="typePillClass(c)">{{ typeLabel(c) }}</span>
+            <span class="ticket__dot">•</span>
+            <span class="ticket__sous">{{ c.data?.sousDomaine ?? '—' }}</span>
+          </div>
+
+          <div class="ticket__desc">{{ short(c.data?.description ?? '', 92) }}</div>
+
+          <div class="ticket__bottom">
+            <span class="muted">{{ c.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            <span class="muted" *ngIf="c.data?.region">• {{ c.data?.region }}</span>
+          </div>
+        </button>
+      </div>
+    </ng-container>
+  </aside>
+
+  <!-- DETAIL -->
+  <article class="detail card" aria-label="Ticket details">
+    <ng-container *ngIf="detailVm$ | async as dv">
+      <div class="detail__head" *ngIf="dv.claim as s; else noSelection">
+        <div class="detail__title">
+          <div class="h2">Details</div>
+          <div class="detail__tracking">
+            <button class="btn btn--ghost btn--sm" type="button" (click)="copyTracking(s.trackingNumber)">
+              Copy
+            </button>
+            <button class="btn btn--ghost btn--sm" type="button" (click)="clearSelection()">
+              Close
+            </button>
+            <span class="mono">{{ s.trackingNumber }}</span>
+          </div>
+        </div>
+
+        <div class="detail__meta">
+          <span class="badge" [ngClass]="statusClass(s.status)">{{ s.status }}</span>
+          <span class="pill" [ngClass]="typePillClass(s)">{{ typeLabel(s) }}</span>
+          <span class="badge badge--neutral">{{ s.data?.domaine ?? '—' }}</span>
+        </div>
+
+        <div class="progress" *ngIf="dv.loading"><div class="progress__bar"></div></div>
+        <div class="muted" *ngIf="dv.error" style="margin-top:8px;">{{ dv.error }}</div>
+      </div>
+
+      <ng-template #noSelection>
+        <div class="empty">
+          <div class="empty__icon">🧾</div>
+          <div class="empty__title">Select a ticket</div>
+          <div class="empty__text">Click one on the left to view details.</div>
+        </div>
+      </ng-template>
+
+      <div class="detail__body" *ngIf="dv.claim as s">
+        <div class="grid">
+          <div class="kv">
+            <div class="kv__k">Sub category</div>
+            <div class="kv__v">{{ s.data?.sousDomaine ?? '—' }}</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">Provider</div>
+            <div class="kv__v">{{ s.data?.prestataire ?? '—' }}</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">Region</div>
+            <div class="kv__v">{{ s.data?.region ?? '—' }}</div>
+          </div>
+          <div class="kv">
+            <div class="kv__k">Incident date</div>
+            <div class="kv__v">{{ s.data?.dateIncident ?? '—' }}</div>
+          </div>
+        </div>
+
+        <div class="card card--inner">
+          <div class="section-title">Description</div>
+          <p class="p">{{ s.data?.description ?? '—' }}</p>
+        </div>
+      </div>
+    </ng-container>
+  </article>
+</section>

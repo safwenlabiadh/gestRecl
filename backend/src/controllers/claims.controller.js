@@ -1,19 +1,26 @@
+// src/controllers/claims.controller.js
 const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 const mime = require('mime-types');
-const Claim = require('../models/Claim');
+const ClaimImport = require('../models/Claim');
+const Claim = ClaimImport?.default ?? ClaimImport?.Claim ?? ClaimImport;
+const User = require('../models/User');
+
+const { toCanonicalGovernorate, variantsForGovernorate, normKey } = require('../constants/regions');
 
 const UPLOAD_ROOT = path.join(__dirname, '..', '..', 'uploads', 'claims');
 
 function safeFilename(name) {
-  return String(name || 'file')
-    .replace(/["\r\n]/g, '')
-    .trim()
-    .slice(0, 180) || 'file';
+  return (
+    String(name || 'file')
+      .replace(/["\r\n]/g, '')
+      .trim()
+      .slice(0, 180) || 'file'
+  );
 }
 
-// ---------------- helpers ----------------
+// ---------------- helpers (tracking / sanitize) ----------------
 function pad4(n) {
   return String(n).padStart(4, '0');
 }
@@ -29,9 +36,13 @@ async function generateTrackingNumber(date = new Date()) {
   for (let i = 0; i < 8; i++) {
     const rand = Math.floor(Math.random() * 10000);
     const tn = `SANTE-${yyyymmdd(date)}-${pad4(rand)}`;
-    const exists = await Claim.exists({ trackingNumber: tn });
-    if (!exists) return tn;
+
+    // ✅ compatible with all mongoose versions
+    const found = await Claim.findOne({ trackingNumber: tn }).select('_id').lean();
+    if (!found) return tn;
   }
+
+  // fallback (very unlikely)
   return `SANTE-${yyyymmdd(date)}-${pad4((date.getSeconds() * 137) % 10000)}`;
 }
 
@@ -101,44 +112,118 @@ function parseAmount(amountTnd) {
   return Number.isFinite(n) ? n : null;
 }
 
-function isPrivileged(reqUser) {
-  const r = String(reqUser?.role || '').toLowerCase();
-  return r === 'admin' || r === 'superadmin';
-}
-
 function isMineQuery(v) {
   const s = String(v ?? '').toLowerCase().trim();
   return s === '1' || s === 'true' || s === 'yes';
 }
 
-// ✅ default access helper:
-// - admin/superadmin: can access everything
-// - user: only own CIN
-function canAccessClaim(reqUser, claim) {
-  if (!reqUser) return false;
-  if (isPrivileged(reqUser)) return true;
-
-  const myCin = String(reqUser.cin || '').trim();
-  if (!myCin) return false;
-
-  const claimCin = String(claim.reporterCin || claim?.data?.extra?.cin || '').trim();
-  return myCin === claimCin;
+// ---------------- helpers (roles / regions access) ----------------
+function roleOf(u) {
+  return String(u?.role || '').toLowerCase().trim();
 }
 
-// ✅ strict "mine" access helper (even admin must match CIN)
-function canAccessClaimMine(reqUser, claim) {
+function isSuper(u) {
+  return roleOf(u) === 'superadmin';
+}
+
+function isAdmin(u) {
+  return roleOf(u) === 'admin';
+}
+
+function ownCinOrConditions(cin) {
+  return [{ reporterCin: cin }, { 'data.extra.cin': cin }];
+}
+
+function getClaimCin(claim) {
+  return String(claim?.reporterCin || claim?.data?.extra?.cin || '').trim();
+}
+
+function getClaimRegionCanonical(claim) {
+  const raw = String(claim?.data?.region || '').trim();
+  return toCanonicalGovernorate(raw) || raw;
+}
+
+// ✅ ensure adminRegions are fresh (avoid stale token)
+async function ensureAdminRegions(req) {
+  if (!req.user?.id) return;
+
+  const u = await User.findById(req.user.id).select('role adminRegions cin').lean();
+  if (!u) return;
+
+  req.user.role = u.role;
+  req.user.cin = u.cin;
+  req.user.adminRegions = Array.isArray(u.adminRegions) ? u.adminRegions : [];
+}
+
+function adminRegionsOf(reqUser) {
+  const arr = Array.isArray(reqUser?.adminRegions) ? reqUser.adminRegions : [];
+  const canon = arr
+    .map((x) => toCanonicalGovernorate(x) || String(x).trim())
+    .filter(Boolean);
+  return [...new Set(canon)];
+}
+
+// ✅ admin with empty adminRegions => GLOBAL admin (sees all)
+function isGlobalAdmin(reqUser) {
+  return isAdmin(reqUser) && adminRegionsOf(reqUser).length === 0;
+}
+
+// ✅ access rules:
+// - superadmin: all
+// - admin global: all
+// - admin regional: region OR own CIN
+// - user: own CIN
+function canAccessClaim(reqUser, claim) {
   if (!reqUser) return false;
+
+  if (isSuper(reqUser)) return true;
+  if (isGlobalAdmin(reqUser)) return true;
 
   const myCin = String(reqUser.cin || '').trim();
   if (!myCin) return false;
 
-  const claimCin = String(claim.reporterCin || claim?.data?.extra?.cin || '').trim();
+  const claimCin = getClaimCin(claim);
+  const isMine = claimCin && myCin === claimCin;
+
+  if (isAdmin(reqUser)) {
+    const regions = adminRegionsOf(reqUser);
+    const rCanon = getClaimRegionCanonical(claim);
+    const inMyRegion = rCanon && regions.includes(rCanon);
+    return isMine || inMyRegion;
+  }
+
+  return isMine;
+}
+
+// ✅ strict mine mode (even admin must match CIN when mine=1)
+function canAccessClaimMine(reqUser, claim) {
+  if (!reqUser) return false;
+  const myCin = String(reqUser.cin || '').trim();
+  if (!myCin) return false;
+  const claimCin = getClaimCin(claim);
   return myCin === claimCin;
 }
 
 // ---------------- controllers ----------------
+
+// ✅ create claim: must be logged-in
 exports.createClaim = async (req, res) => {
   try {
+    if (!req.user?.id) return res.status(401).json({ error: 'Unauthorized' });
+
+    const me = await User.findById(req.user.id).select('fullName cin').lean();
+    if (!me) return res.status(401).json({ error: 'Unauthorized' });
+
+    const reporterCin = String(me.cin || '').trim();
+    const fullName = String(me.fullName || '').trim();
+
+    if (!/^\d{8}$/.test(reporterCin)) {
+      return res.status(400).json({ error: 'Your account CIN is invalid. Please login again.' });
+    }
+    if (!fullName || fullName.length < 3) {
+      return res.status(400).json({ error: 'Your account fullName is invalid. Please update your profile.' });
+    }
+
     const payload = req.body ?? {};
     const data = payload?.data && typeof payload.data === 'object' ? payload.data : {};
 
@@ -151,13 +236,12 @@ exports.createClaim = async (req, res) => {
     const dateIncident = String(data.dateIncident ?? '').trim();
     const contact = String(data.contact ?? '').trim();
 
-    const extraIn =
-      data?.extra && typeof data.extra === 'object' && !Array.isArray(data.extra)
-        ? data.extra
-        : {};
+    const regionRaw = String(data.region ?? '').trim();
+    const regionCanon = toCanonicalGovernorate(regionRaw);
 
-    const fullName = String(extraIn.fullName ?? '').trim();
-    const cin = String(extraIn.cin ?? '').trim();
+    const extraIn =
+      data?.extra && typeof data.extra === 'object' && !Array.isArray(data.extra) ? data.extra : {};
+
     const declarationAccepted =
       extraIn.declarationAccepted === true ||
       String(extraIn.declarationAccepted ?? '').toLowerCase() === 'true';
@@ -175,24 +259,21 @@ exports.createClaim = async (req, res) => {
     if (!dateIncident) return res.status(400).json({ error: "'dateIncident' is required." });
     if (!contact) return res.status(400).json({ error: "'contact' is required." });
 
-    if (!fullName || fullName.length < 3) {
-      return res.status(400).json({ error: "'fullName' is required (min 3 chars)." });
+    // ✅ REQUIRED: region must be a valid Tunisia governorate (canonicalized)
+    if (!regionCanon) {
+      return res.status(400).json({ error: "'region' is required and must be a valid governorate." });
     }
-    if (!/^\d{8}$/.test(cin)) {
-      return res.status(400).json({ error: "'cin' is required (8 digits)." });
-    }
+
     if (!declarationAccepted) {
       return res.status(400).json({ error: 'You must accept the declaration to submit.' });
     }
 
     const trackingNumber = await generateTrackingNumber(new Date());
-
-    const reporterCin = cin;
-    const reporterUserId = req.user?.id || null;
+    const reporterUserId = req.user.id;
 
     const extra = sanitizeExtra(extraIn);
     extra.fullName = fullName;
-    extra.cin = cin;
+    extra.cin = reporterCin;
 
     const doc = await Claim.create({
       trackingNumber,
@@ -216,7 +297,10 @@ exports.createClaim = async (req, res) => {
         referenceId: String(data.referenceId ?? '').trim(),
         amountTnd: parseAmount(data.amountTnd),
 
-        region: String(data.region ?? '').trim(),
+        // ✅ save canonical
+        region: regionCanon,
+        // regionKey is auto filled by Claim pre('validate') hook
+
         address: String(data.address ?? '').trim(),
         dateIncident,
         contact,
@@ -237,40 +321,47 @@ exports.createClaim = async (req, res) => {
 
 exports.listClaims = async (req, res) => {
   try {
+    await ensureAdminRegions(req);
+
     const qRaw = String(req.query.q ?? '').trim();
     const q = qRaw.length > 100 ? qRaw.slice(0, 100) : qRaw;
 
-    const privileged = isPrivileged(req.user);
     const mine = isMineQuery(req.query.mine);
 
-    // ✅ For guests: allow accessing claims via guestCin query param
-    const guestCin = String(req.query.guestCin ?? '').trim();
-    const myCin = String(req.user?.cin || guestCin || '').trim();
-
-    // ✅ If no CIN and not privileged, return empty list for guests
-    if (!myCin && !privileged) {
-      return res.json([]);
+    const myCin = String(req.user?.cin || '').trim();
+    if (!myCin) {
+      return res.status(401).json({ error: 'Missing CIN in token. Please login again.' });
     }
 
-    // ✅ If admin/superadmin wants "mine" but has no CIN, error
-    if (!myCin && mine) {
-      return res.status(401).json({ error: 'Missing CIN. Please login again.' });
-    }
+    // ✅ base filter by role
+    let baseFilter;
 
-    // ✅ base filter rules:
-    // - user/guest: always filtered by their CIN
-    // - admin/superadmin:
-    //   - mine=1 => only mine
-    //   - default => all
-    const baseFilter =
-      privileged && !mine
-        ? {}
-        : {
-            $or: [
-              { reporterCin: myCin },
-              { 'data.extra.cin': myCin }, // old docs fallback
-            ],
-          };
+    if (isSuper(req.user)) {
+      baseFilter = mine ? { $or: ownCinOrConditions(myCin) } : {};
+    } else if (isAdmin(req.user)) {
+      if (mine) {
+        baseFilter = { $or: ownCinOrConditions(myCin) };
+      } else if (isGlobalAdmin(req.user)) {
+        baseFilter = {};
+      } else {
+        const regions = adminRegionsOf(req.user);
+
+        // ✅ robust region query: match by regionKey (new docs) OR legacy region strings (old docs)
+        const regionKeys = regions.map((r) => normKey(r));
+        const regionValues = Array.from(new Set(regions.flatMap((r) => variantsForGovernorate(r))));
+
+        const or = [...ownCinOrConditions(myCin)];
+
+        if (regions.length) {
+          or.push({ 'data.regionKey': { $in: regionKeys } });
+          or.push({ 'data.region': { $in: regionValues } });
+        }
+
+        baseFilter = { $or: or };
+      }
+    } else {
+      baseFilter = { $or: ownCinOrConditions(myCin) };
+    }
 
     let filter = baseFilter;
 
@@ -301,40 +392,26 @@ exports.listClaims = async (req, res) => {
 
 exports.getClaim = async (req, res) => {
   try {
+    await ensureAdminRegions(req);
+
     const { id } = req.params;
+    const mine = isMineQuery(req.query.mine);
 
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({ error: 'Invalid id.' });
     }
 
     const doc = await Claim.findById(id).lean();
-    if (!doc) {
-      return res.status(404).json({ error: 'Not found.' });
-    }
+    if (!doc) return res.status(404).json({ error: 'Not found.' });
 
-    // ✅ For guests: allow accessing via guestCin query param
-    const guestCin = String(req.query.guestCin ?? '').trim();
-    const userCin = String(req.user?.cin || guestCin || '').trim();
-    
-    const isConsumer = req.user?.role === 'consumer';
-    const mine = isConsumer || isMineQuery(req.query.mine);
-    const privileged = isPrivileged(req.user);
-
-    // 🔐 Force ownership for consumer and guests (and when mine=1)
-    if (mine || !req.user) {
-      // Guest or consumer: check CIN match
-      if (!userCin) {
-        return res.status(403).json({ error: 'Forbidden: Missing CIN' });
-      }
-      const claimCin = String(doc.reporterCin || doc?.data?.extra?.cin || '').trim();
-      if (userCin !== claimCin) {
+    if (mine) {
+      if (!canAccessClaimMine(req.user, doc)) {
         return res.status(403).json({ error: 'Forbidden' });
       }
       return res.json(doc);
     }
 
-    // 🔓 Admin / Superadmin can access if logged in
-    if (!privileged) {
+    if (!canAccessClaim(req.user, doc)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -345,10 +422,11 @@ exports.getClaim = async (req, res) => {
   }
 };
 
-
 // ---------------- proofs ----------------
 exports.addProofs = async (req, res) => {
   try {
+    await ensureAdminRegions(req);
+
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
@@ -394,6 +472,8 @@ exports.addProofs = async (req, res) => {
 
 exports.getProof = async (req, res) => {
   try {
+    await ensureAdminRegions(req);
+
     const { id, proofId } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
@@ -432,6 +512,8 @@ exports.getProof = async (req, res) => {
 
 exports.deleteClaim = async (req, res) => {
   try {
+    await ensureAdminRegions(req);
+
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
@@ -455,6 +537,8 @@ exports.deleteClaim = async (req, res) => {
 
 exports.updateStatus = async (req, res) => {
   try {
+    await ensureAdminRegions(req);
+
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
@@ -475,6 +559,98 @@ exports.updateStatus = async (req, res) => {
     return res.json(updated);
   } catch (err) {
     console.error('[updateStatus]', err);
+    return res.status(500).json({ error: 'Server error.' });
+  }
+};
+
+
+// ---------------- PUBLIC SAFE (ALL TICKETS) ----------------
+// Hides sensitive data: contact/address/extra/proofs/reporterCin/etc.
+
+const PUBLIC_SAFE_SELECT =
+  'trackingNumber status createdAt updatedAt ' +
+  'data.type data.domaine data.sousDomaine data.designation data.description ' +
+  'data.prestataire data.canal data.referenceId data.amountTnd ' +
+  'data.region data.dateIncident';
+
+// GET /api/claims/all?q=&region=&sortBy=createdAt|region&order=asc|desc
+exports.listPublicClaims = async (req, res) => {
+  try {
+    const qRaw = String(req.query.q ?? '').trim();
+    const q = qRaw.length > 100 ? qRaw.slice(0, 100) : qRaw;
+
+    const regionRaw = String(req.query.region ?? '').trim();
+    const regionCanon = regionRaw ? (toCanonicalGovernorate(regionRaw) || regionRaw) : '';
+
+    const sortBy = String(req.query.sortBy ?? 'createdAt').toLowerCase().trim();
+    const orderRaw = String(req.query.order ?? 'desc').toLowerCase().trim();
+    const order = orderRaw === 'asc' ? 1 : -1;
+
+    let filter = {};
+
+    // optional region filter (robust for legacy values)
+    if (regionCanon) {
+      const regionKeys = [normKey(regionCanon)];
+      const regionValues = variantsForGovernorate(regionCanon);
+      filter = {
+        $or: [
+          { 'data.regionKey': { $in: regionKeys } }, // ok if field doesn't exist
+          { 'data.region': { $in: regionValues } },
+        ],
+      };
+    }
+
+    if (q) {
+      const rx = new RegExp(escapeRegex(q), 'i');
+      const search = {
+        $or: [
+          { trackingNumber: rx },
+          { status: rx },
+          { 'data.domaine': rx },
+          { 'data.sousDomaine': rx },
+          { 'data.description': rx },
+          { 'data.prestataire': rx },
+          { 'data.region': rx },
+        ],
+      };
+      filter = Object.keys(filter).length ? { $and: [filter, search] } : search;
+    }
+
+    let sort = { createdAt: -1 };
+    if (sortBy === 'region') {
+      sort = { 'data.region': order, createdAt: -1 };
+    } else {
+      sort = { createdAt: order };
+    }
+
+    const items = await Claim.find(filter)
+      .select(PUBLIC_SAFE_SELECT)
+      .sort(sort)
+      .limit(500)
+      .lean();
+
+    return res.json(items);
+  } catch (err) {
+    console.error('[listPublicClaims]', err);
+    return res.status(500).json({ error: 'Server error.' });
+  }
+};
+
+// GET /api/claims/all/:id
+exports.getPublicClaim = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: 'Invalid id.' });
+    }
+
+    const doc = await Claim.findById(id).select(PUBLIC_SAFE_SELECT).lean();
+    if (!doc) return res.status(404).json({ error: 'Not found.' });
+
+    return res.json(doc);
+  } catch (err) {
+    console.error('[getPublicClaim]', err);
     return res.status(500).json({ error: 'Server error.' });
   }
 };

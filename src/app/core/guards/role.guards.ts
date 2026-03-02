@@ -2,9 +2,14 @@ import { CanActivateFn, CanMatchFn, Router, UrlSegment } from '@angular/router';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 
+function normRole(role?: string | null): string {
+  return String(role ?? '').toLowerCase().trim();
+}
+
 function homeByRole(role?: string | null): string {
-  if (role === 'superadmin') return '/superadmin/users';
-  if (role === 'admin') return '/admin';
+  const r = normRole(role);
+  if (r === 'superadmin') return '/superadmin/users';
+  if (r === 'admin') return '/admin';
   return '/claims';
 }
 
@@ -12,7 +17,7 @@ function homeByRole(role?: string | null): string {
  * ✅ CanMatch for ONLY the homepage "/"
  * - If URL is not empty (segments.length > 0): do NOT match this route (return false)
  * - If URL is "/":
- *   - guest: allow matching so the child redirect sends them to /claims/new
+ *   - guest: allow matching so the child redirect runs (to /login in your routes)
  *   - logged in: redirect by role
  */
 export const homeRedirectMatchGuard: CanMatchFn = (_route, segments: UrlSegment[]) => {
@@ -50,7 +55,7 @@ export const adminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  const role = auth.user()?.role ?? null;
+  const role = normRole(auth.user()?.role ?? null);
   if (role === 'admin' || role === 'superadmin') return true;
 
   return router.createUrlTree(['/claims']);
@@ -63,20 +68,21 @@ export const superAdminGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  const role = auth.user()?.role ?? null;
+  const role = normRole(auth.user()?.role ?? null);
   if (role === 'superadmin') return true;
 
   return router.createUrlTree(['/claims']);
 };
 
 /**
- * ✅ If admin/superadmin tries to open /claims, push them to their default page
+ * ✅ (Optional) If you ever want to force admins away from /claims, use this guard on that route.
+ * You currently DON'T use it (and your comment says you want admins to keep access).
  */
 export const redirectClaimsByRoleGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  const role = auth.user()?.role ?? null;
+  const role = normRole(auth.user()?.role ?? null);
 
   if (role === 'superadmin') return router.createUrlTree(['/superadmin/users']);
   if (role === 'admin') return router.createUrlTree(['/admin']);

@@ -35,6 +35,11 @@ router.post('/', optionalAuth, ctrl.createClaim);
 
 // ✅ upload proofs (logged-in only)
 router.post('/:id/proofs', requireAuth, upload.array('files', 10), ctrl.addProofs);
+router.get('/:id/proofs/:proofId', requireAuth, ctrl.getProof);
+
+// ✅ NEW: public-safe all tickets (logged-in)
+router.get('/all', requireAuth, ctrl.listPublicClaims);
+router.get('/all/:id', requireAuth, ctrl.getPublicClaim);
 
 // ✅ stream proof (logged-in only)
 router.get('/:id/proofs/:proofId', requireAuth, ctrl.getProof);

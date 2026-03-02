@@ -8,22 +8,36 @@ import {
 } from './core/guards/role.guards';
 
 export const routes: Routes = [
-  /**
-   * ✅ NO landing page, but role-based home redirect:
-   * Parent '' uses canMatch ONLY for "/"
-   * Child '' redirects guests to /claims/new
-   */
   {
     path: '',
-    canMatch: [homeRedirectMatchGuard],
-    children: [{ path: '', pathMatch: 'full', redirectTo: 'claims/new' }],
+    canMatch: [homeRedirectMatchGuard], // يسمح فقط للزوار غير المسجلين
+    children: [
+      { 
+        path: '', 
+        loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePageComponent)
+      }
+    ],
   },
 
-  // public (but if logged-in redirect to home by role)
+  // إذا كان المستخدم مسجل دخول، يذهب إلى لوحة التحكم
+  {
+    path: '',
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'claims' }
+    ],
+  },
+
   {
     path: 'login',
     canActivate: [guestOnlyGuard],
     loadComponent: () => import('./pages/login/login.page').then((m) => m.LoginPageComponent),
+  },
+  {
+    path: 'gestionProfile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/gestionProfile/profile.page').then((m) => m.ProfilePage),
   },
   {
     path: 'signup',
@@ -34,29 +48,28 @@ export const routes: Routes = [
     path: 'verify',
     loadComponent: () => import('./pages/verify/verify.page').then((m) => m.VerifyPageComponent),
   },
-
-  // public
   {
     path: 'claims/new',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./pages/new-claim/new-claim.page').then((m) => m.NewClaimPageComponent),
   },
-
-  // ✅ protected: MY tickets (admins should NOT be redirected away)
+  {
+    path: 'claims/all',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/all-claims/all-claims.page').then((m) => m.AllClaimsPageComponent),
+  },
   {
     path: 'claims',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/claims/claims.page').then((m) => m.ClaimsPageComponent),
   },
-
-  // admin area (admin OR superadmin depending on your adminGuard logic)
   {
     path: 'admin',
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./pages/admin/admin.page').then((m) => m.AdminPageComponent),
   },
-
-  // superadmin area (superadmin only)
   {
     path: 'superadmin/users',
     canActivate: [authGuard, superAdminGuard],
@@ -65,7 +78,5 @@ export const routes: Routes = [
         (m) => m.SuperAdminUsersPageComponent
       ),
   },
-
-  // fallback -> go to homepage (which then redirects by role/guest)
   { path: '**', redirectTo: '' },
 ];

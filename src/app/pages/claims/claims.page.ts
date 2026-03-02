@@ -20,7 +20,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../core/services/api.service';
 import { UiService } from '../../core/services/ui.service';
 import { Claim, ProofMeta } from '../../core/models/claim.model';
-import { AuthService } from '../../core/services/auth.service';
 
 type ListVm = { loading: boolean; error: string | null; items: Claim[] };
 type DetailVm = { loading: boolean; error: string | null; claim: Claim | null };
@@ -36,7 +35,6 @@ export class ClaimsPageComponent {
   private api = inject(ApiService);
   readonly i18n = inject(I18nService);
   private ui = inject(UiService);
-  private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -62,14 +60,15 @@ export class ClaimsPageComponent {
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
-  private mineScope(): boolean {
-    const r = String(this.auth.user()?.role ?? '').toLowerCase();
-    return r === 'admin' || r === 'superadmin';
-  }
-
+  /**
+   * ✅ IMPORTANT:
+   * "All tickets" MUST always show ONLY the tickets created by the logged-in user,
+   * even if the user becomes an admin.
+   * لذلك: always send mine=1.
+   */
   readonly listVm$: Observable<ListVm> = combineLatest([this.search$, this.refresh$]).pipe(
-    switchMap(([q]) =>
-      this.api.listClaims(q, { mine: this.mineScope() }).pipe(
+    switchMap(([q, _r]) =>
+      this.api.listClaims(q, { mine: true }).pipe(
         timeout(8000),
         map((items) => ({ loading: false, error: null, items: items ?? [] })),
         startWith({ loading: true, error: null, items: [] }),
@@ -82,19 +81,18 @@ export class ClaimsPageComponent {
   );
 
   readonly detailVm$: Observable<DetailVm> = combineLatest([this.selectedId$, this.refresh$]).pipe(
-    switchMap(([id]) => {
+    switchMap(([id, _r]) => {
       if (!id) return of({ loading: false, error: null, claim: null });
 
-      return this.api.getClaim(id, { mine: this.mineScope() }).pipe(
+      return this.api.getClaim(id, { mine: true }).pipe(
         timeout(8000),
         map((claim) => ({ loading: false, error: null, claim })),
         startWith({ loading: true, error: null, claim: null }),
         catchError((err: any) => {
-          // clear invalid id
           if (err?.status === 400 || err?.status === 404 || err?.status === 403) {
             this.clearSelection();
           }
-          const msg = err?.status === 403 ? 'Forbidden (not your ticket).' : 'Failed to load ticket details.';
+          const msg = err?.status === 403 ? 'Forbidden.' : 'Failed to load ticket details.';
           return of({ loading: false, error: msg, claim: null });
         })
       );

@@ -18,7 +18,10 @@
           [placeholder]="i18n.t('full_name_ph')"
           autocomplete="name"
         />
-        <div class="hint err" *ngIf="form.controls.fullName.touched && form.controls.fullName.invalid">
+        <div
+          class="hint err"
+          *ngIf="form.controls.fullName.touched && form.controls.fullName.invalid"
+        >
           {{ i18n.t('full_name_err') }}
         </div>
       </label>
@@ -79,13 +82,50 @@
           type="text"
           flatpickr="date"
           [fpLang]="i18n.lang()"
+          [fpMaxDate]="maxBirthDate"
           formControlName="birthday"
-          [placeholder]="i18n.t('birthday_ph')"
           autocomplete="bday"
         />
 
-        <div class="hint err" *ngIf="form.controls.birthday.touched && form.controls.birthday.invalid">
+        <!-- ✅ under 16 -->
+        <div
+          class="hint err"
+          *ngIf="
+            form.controls.birthday.touched &&
+            form.controls.birthday.errors &&
+            form.controls.birthday.errors['minAge']
+          "
+        >
+          You must be at least 16 years old.
+        </div>
+
+        <!-- ✅ any other birthday error -->
+        <div
+          class="hint err"
+          *ngIf="
+            form.controls.birthday.touched &&
+            form.controls.birthday.invalid &&
+            (!form.controls.birthday.errors || !form.controls.birthday.errors['minAge'])
+          "
+        >
           {{ i18n.t('birthday_err') }}
+        </div>
+      </label>
+
+      <!-- Region -->
+      <label class="field">
+        <span class="field__label">{{ i18n.t('region') }}</span>
+
+        <div class="select-wrap">
+          <select class="input select" formControlName="region">
+            <option value="" disabled selected>{{ i18n.t('region_ph') }}</option>
+            <option *ngFor="let r of regions" [value]="r">{{ r }}</option>
+          </select>
+          <span class="select-caret">▾</span>
+        </div>
+
+        <div class="hint err" *ngIf="form.controls.region.touched && form.controls.region.invalid">
+          {{ i18n.t('region_err') }}
         </div>
       </label>
 
